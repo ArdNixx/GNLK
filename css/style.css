@@ -185,6 +185,58 @@ textarea { resize: vertical; margin-top: 8px; }
 }
 .sil-dugme:hover { color: var(--tehlike); }
 
+/* ---------- Projeler ---------- */
+.proje-ogesi {
+  background: var(--kart);
+  border: 1px solid var(--cizgi);
+  border-left: 4px solid var(--durum-renk, var(--cizgi));
+  border-radius: var(--kose);
+  box-shadow: var(--golge);
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  cursor: pointer;
+}
+.proje-ogesi:hover { border-color: var(--ana); border-left-color: var(--durum-renk, var(--ana)); }
+.proje-ogesi p { margin: 4px 0 0; color: var(--soluk); font-size: 0.9rem; white-space: pre-wrap; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.durum-fikir { --durum-renk: #eab308; }
+.durum-devam { --durum-renk: var(--ana); }
+.durum-beklemede { --durum-renk: #9ca3af; }
+.durum-bitti { --durum-renk: #16a34a; }
+.durum-bitti h3 { color: var(--soluk); }
+
+.proje-ust { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.proje-ust h3 { margin: 0; font-size: 1rem; word-break: break-word; }
+.rozet {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--durum-renk, var(--soluk)) 15%, transparent);
+  white-space: nowrap;
+}
+.proje-alt { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.proje-alt .ilerleme { flex: 1; }
+.proje-alt small { color: var(--soluk); font-size: 0.75rem; white-space: nowrap; }
+
+.ilerleme { height: 8px; background: var(--cizgi); border-radius: 999px; overflow: hidden; }
+.ilerleme div { height: 100%; background: var(--durum-renk, var(--ana)); border-radius: 999px; transition: width 0.3s; }
+#proje-ilerleme .ilerleme { margin-top: 8px; }
+.proje-ilerleme-yazi { font-size: 0.85rem; margin: 6px 0 12px !important; }
+
+.proje-ad-girdi { font-size: 1.15rem; font-weight: 600; }
+.proje-durum-satiri { display: flex; align-items: center; gap: 10px; margin-top: 10px; color: var(--soluk); }
+select {
+  flex: 1;
+  padding: 9px 10px;
+  font: inherit;
+  color: var(--yazi);
+  background: var(--kart);
+  border: 1px solid var(--cizgi);
+  border-radius: 10px;
+}
+.adim-form { margin: 12px 0 0; }
+.sil-dugme:disabled { opacity: 0.25; cursor: default; }
+
 /* ---------- XOX ---------- */
 .xox-modlar { justify-content: center; }
 .xox-skor {

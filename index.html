@@ -67,6 +67,50 @@
       <p id="gorev-bos" class="bos-mesaj">Liste boş.</p>
     </section>
 
+    <!-- ============ PROJELER ============ -->
+    <section id="bolum-projeler" class="bolum">
+      <div id="proje-liste-gorunum">
+        <div class="filtreler" id="proje-filtreler">
+          <button class="filtre secili" data-filtre="hepsi">Hepsi</button>
+          <!-- Diğer filtre düğmeleri projeler.js tarafından eklenir -->
+        </div>
+        <div class="arac-satiri">
+          <span class="bosluk"></span>
+          <button id="proje-yeni" class="buton ana">+ Yeni proje</button>
+        </div>
+        <ul id="proje-listesi" class="liste"></ul>
+        <p id="proje-bos" class="bos-mesaj"></p>
+      </div>
+
+      <div id="proje-detay-gorunum" class="gizli">
+        <div class="arac-satiri">
+          <button id="proje-geri" class="buton">← Projeler</button>
+          <span class="bosluk"></span>
+          <button id="proje-sil" class="buton tehlike kucuk">Projeyi sil</button>
+        </div>
+
+        <div class="kart">
+          <input id="proje-ad" type="text" placeholder="Proje adı" maxlength="120" class="proje-ad-girdi">
+          <textarea id="proje-aciklama" rows="3" placeholder="Kısa açıklama (isteğe bağlı)"></textarea>
+          <label class="proje-durum-satiri">
+            Durum
+            <select id="proje-durum"></select>
+          </label>
+        </div>
+
+        <div class="kart">
+          <h2>Adımlar</h2>
+          <div id="proje-ilerleme"></div>
+          <p id="proje-ilerleme-yazi" class="proje-ilerleme-yazi"></p>
+          <ul id="proje-adimlar" class="liste"></ul>
+          <form id="proje-adim-form" class="arac-satiri adim-form" autocomplete="off">
+            <input id="proje-adim-metin" type="text" placeholder="Yeni adım ekle…" maxlength="300" aria-label="Yeni adım">
+            <button type="submit" class="buton ana">Ekle</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
     <!-- ============ XOX ============ -->
     <section id="bolum-xox" class="bolum">
       <div class="filtreler xox-modlar">
@@ -107,7 +151,7 @@
 
       <div class="kart">
         <h2>Tehlikeli bölge</h2>
-        <p>Bu cihazdaki tüm notları, işleri ve oyun skorlarını siler.</p>
+        <p>Bu cihazdaki tüm notları, işleri, projeleri ve oyun skorlarını siler.</p>
         <button id="hepsini-sil" class="buton tehlike">Tüm verileri sil</button>
       </div>
 
@@ -119,6 +163,7 @@
   <nav class="alt-menu">
     <button class="sekme secili" data-bolum="notlar"><span>📝</span>Notlar</button>
     <button class="sekme" data-bolum="gorevler"><span>✅</span>İşler</button>
+    <button class="sekme" data-bolum="projeler"><span>📁</span>Projeler</button>
     <button class="sekme" data-bolum="xox"><span>🎮</span>XOX</button>
     <button class="sekme" data-bolum="ayarlar"><span>⚙️</span>Ayarlar</button>
   </nav>
@@ -128,6 +173,7 @@
   <script src="js/depo.js"></script>
   <script src="js/notlar.js"></script>
   <script src="js/gorevler.js"></script>
+  <script src="js/projeler.js"></script>
   <script src="js/xox.js"></script>
   <script src="js/ayarlar.js"></script>
   <script src="js/app.js"></script>
