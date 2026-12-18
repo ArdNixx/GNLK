@@ -112,8 +112,27 @@
       </div>
     </section>
 
-    <!-- ============ XOX ============ -->
-    <section id="bolum-xox" class="bolum">
+    <!-- ============ OYUNLAR ============ -->
+    <section id="bolum-oyunlar" class="bolum">
+      <!-- Oyun menüsü: yeni oyun eklemek için buraya bir kart, aşağıya bir <div class="oyun"> ekle -->
+      <div id="oyun-menu" class="oyun-menu">
+        <button class="oyun-kart" data-oyun="xox">
+          <span class="oyun-kart-simge"><span class="xox-x">X</span><span class="xox-o">O</span></span>
+          <strong>XOX</strong>
+          <small>Bilgisayara ya da arkadaşına karşı</small>
+        </button>
+        <button class="oyun-kart" data-oyun="yazitura">
+          <span class="oyun-kart-simge">🪙</span>
+          <strong>Yazı Tura</strong>
+          <small>Her atış yarı yarıya</small>
+        </button>
+      </div>
+
+      <!-- ---------- XOX ---------- -->
+      <div id="oyun-xox" class="oyun gizli">
+      <div class="arac-satiri">
+        <button class="buton oyun-geri">← Oyunlar</button>
+      </div>
       <div class="filtreler xox-modlar">
         <button class="filtre xox-mod" data-mod="kolay">🙂 Kolay</button>
         <button class="filtre xox-mod" data-mod="orta">🤔 Orta</button>
@@ -138,6 +157,41 @@
         </label>
         <span class="bosluk"></span>
         <button id="xox-yeni" class="buton ana">Yeni oyun</button>
+      </div>
+      </div>
+
+      <!-- ---------- YAZI TURA ---------- -->
+      <div id="oyun-yazitura" class="oyun gizli">
+        <div class="arac-satiri">
+          <button class="buton oyun-geri">← Oyunlar</button>
+        </div>
+
+        <div class="xox-skor kart">
+          <div>Yazı <strong id="yt-yazi">0</strong></div>
+          <div>Toplam <strong id="yt-toplam">0</strong></div>
+          <div>Tura <strong id="yt-tura">0</strong></div>
+        </div>
+
+        <p id="yt-durum" class="xox-durum" aria-live="polite">Atmak için paraya ya da düğmeye dokun</p>
+
+        <div class="para-sahne">
+          <button id="yt-para" class="para" aria-label="Parayı at">
+            <span class="para-yuz para-yazi">YAZI</span>
+            <span class="para-yuz para-tura">TURA</span>
+          </button>
+        </div>
+
+        <div id="yt-gecmis" class="yt-gecmis" aria-label="Son atışlar"></div>
+
+        <div class="buton-satiri xox-alt">
+          <button id="yt-sifirla" class="buton kucuk">Sıfırla</button>
+          <label class="ses-kontrol" title="Ses seviyesi">
+            <span class="ses-simge" aria-hidden="true">🔉</span>
+            <input type="range" class="ses-cubugu" min="0" max="100" step="5" aria-label="Ses seviyesi">
+          </label>
+          <span class="bosluk"></span>
+          <button id="yt-at" class="buton ana">Parayı at</button>
+        </div>
       </div>
     </section>
 
@@ -194,7 +248,7 @@
     <button class="sekme secili" data-bolum="notlar"><span>📝</span>Notlar</button>
     <button class="sekme" data-bolum="gorevler"><span>✅</span>İşler</button>
     <button class="sekme" data-bolum="projeler"><span>📁</span>Projeler</button>
-    <button class="sekme" data-bolum="xox"><span>🎮</span>XOX</button>
+    <button class="sekme" data-bolum="oyunlar"><span>🎮</span>Oyunlar</button>
     <button class="sekme" data-bolum="ayarlar"><span>⚙️</span>Ayarlar</button>
   </nav>
 
@@ -207,6 +261,8 @@
   <script src="js/projeler.js"></script>
   <script src="js/ses.js"></script>
   <script src="js/xox.js"></script>
+  <script src="js/yazitura.js"></script>
+  <script src="js/oyunlar.js"></script>
   <script src="js/ayarlar.js"></script>
   <script src="js/app.js"></script>
 </body>

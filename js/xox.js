@@ -84,13 +84,13 @@ const XOX = {
   // Karelerin sırayla yükselip inmesi (animasyonun kendisi css/style.css'te)
   efekt(sinif) {
     const t = this.el.tahta;
-    t.classList.remove("efekt-kazan", "efekt-kaybet");
+    t.classList.remove("efekt-kazan", "efekt-kaybet", "efekt-berabere");
     void t.offsetWidth; // Aynı efekt art arda gelirse yeniden başlasın
     t.classList.add(sinif);
   },
 
   yeniOyun() {
-    this.el.tahta.classList.remove("efekt-kazan", "efekt-kaybet");
+    this.el.tahta.classList.remove("efekt-kazan", "efekt-kaybet", "efekt-berabere");
     this.oyunNo++;
     this.tahta = Array(9).fill(null);
     this.sira = "X";
@@ -130,6 +130,7 @@ const XOX = {
       // iki kişilikte kim kazanırsa galibiyet.
       if (!sonuc.kazanan) {
         Ses.beraberlik();
+        this.efekt("efekt-berabere");
       } else if (sonuc.kazanan === "X" || !this.bilgisayarMi()) {
         Ses.galibiyet();
         this.efekt("efekt-kazan");

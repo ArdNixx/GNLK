@@ -273,8 +273,19 @@ select {
 }
 .xox-skor div { display: flex; align-items: center; gap: 6px; }
 .xox-skor strong { color: var(--yazi); font-size: 1.1rem; }
-.xox-x { color: var(--ana); font-weight: 700; }
-.xox-o { color: #e11d48; font-weight: 700; }
+/* X ve O: kalın, yuvarlak hatlı yazı (Montserrat, uygulamanın içinde) + hafif ışıma.
+   Işıma, işaretin kendi renginden yapılır (text-shadow). */
+.xox-x, .xox-o, .xox-kare {
+  font-family: "Montserrat", var(--yazi-tipi);
+  font-weight: 700;
+}
+.xox-x { color: var(--ana); }
+.xox-o { color: #e11d48; }
+.xox-kare.x, .xox-kare.o, .xox-x, .xox-o {
+  text-shadow:
+    0 0 6px color-mix(in srgb, currentColor 55%, transparent),
+    0 0 16px color-mix(in srgb, currentColor 35%, transparent);
+}
 
 .xox-durum { text-align: center; font-size: 1.1rem; font-weight: 600; margin: 8px 0 14px; min-height: 1.5em; }
 
@@ -287,9 +298,8 @@ select {
 }
 .xox-kare {
   aspect-ratio: 1;
-  font: inherit;
-  font-size: clamp(2.5rem, 12vw, 3.5rem);
-  font-weight: 700;
+  font-size: clamp(2.5rem, 12vw, 3.5rem); /* Yazı tipi: yukarıdaki X/O kuralında */
+  line-height: 1;
   background: var(--kart);
   border: 1px solid var(--cizgi);
   border-radius: var(--kose);
@@ -311,10 +321,22 @@ select {
    daha alçak ve yavaş hareket eder, kareler kısa süre kırmızımsı olur. */
 @keyframes kare-zipla {
   0%   { transform: translateY(0); }
-  35%  { transform: translateY(-16px); }
-  65%  { transform: translateY(3px); }
+  35%  { transform: translateY(-16px); background: color-mix(in srgb, #16a34a 20%, var(--kart)); }
+  65%  { transform: translateY(3px); background: color-mix(in srgb, #16a34a 16%, var(--kart)); }
   100% { transform: translateY(0); }
 }
+/* Berabere: ortadan dışa doğru yayılan, sarımsı bir "nefes" (küçülüp geri büyür) */
+@keyframes kare-berabere {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(0.88); background: color-mix(in srgb, #eab308 16%, var(--kart)); }
+  70%  { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+.efekt-berabere .xox-kare { animation: kare-berabere 0.6s ease-in-out both; }
+.efekt-berabere .xox-kare:nth-child(2), .efekt-berabere .xox-kare:nth-child(4),
+.efekt-berabere .xox-kare:nth-child(6), .efekt-berabere .xox-kare:nth-child(8) { animation-delay: 0.1s; }
+.efekt-berabere .xox-kare:nth-child(1), .efekt-berabere .xox-kare:nth-child(3),
+.efekt-berabere .xox-kare:nth-child(7), .efekt-berabere .xox-kare:nth-child(9) { animation-delay: 0.2s; }
 @keyframes kare-cok {
   0%   { transform: translateY(0); }
   35%  { transform: translateY(-7px); }
@@ -336,8 +358,81 @@ select {
 
 /* Cihazda "hareketi azalt" açıksa efekt yapılmaz */
 @media (prefers-reduced-motion: reduce) {
-  .efekt-kazan .xox-kare, .efekt-kaybet .xox-kare { animation: none; }
+  .efekt-kazan .xox-kare, .efekt-kaybet .xox-kare, .efekt-berabere .xox-kare { animation: none; }
+  .para { transition: none !important; }
 }
+
+/* ---------- Oyun menüsü ---------- */
+.oyun-menu { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.oyun-kart {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 20px 12px;
+  font: inherit;
+  color: var(--yazi);
+  background: var(--kart);
+  border: 1px solid var(--cizgi);
+  border-radius: var(--kose);
+  box-shadow: var(--golge);
+  cursor: pointer;
+  transition: transform 0.1s;
+}
+.oyun-kart:hover { border-color: var(--ana); }
+.oyun-kart:active { transform: scale(0.97); }
+.oyun-kart-simge { font-size: 2rem; line-height: 1.2; display: flex; gap: 2px; }
+.oyun-kart small { color: var(--soluk); font-size: 0.8rem; text-align: center; }
+
+/* ---------- Yazı Tura ---------- */
+.para-sahne { perspective: 800px; display: flex; justify-content: center; margin: 8px 0 18px; }
+.para {
+  position: relative;
+  width: 150px;
+  height: 150px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  transform-style: preserve-3d;
+  transition: transform 1.3s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+.para.donuyor { cursor: default; }
+.para-yuz {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-family: "Montserrat", var(--yazi-tipi);
+  font-weight: 700;
+  font-size: 1.5rem;
+  letter-spacing: 0.08em;
+  color: #7c4a03;
+  background: radial-gradient(circle at 35% 30%, #fde68a, #f59e0b 60%, #b45309);
+  box-shadow: inset 0 0 0 6px #d97706, inset 0 0 0 9px #fcd34d, 0 6px 18px rgba(0, 0, 0, 0.25);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.para-tura { transform: rotateY(180deg); background: radial-gradient(circle at 35% 30%, #fef3c7, #fbbf24 60%, #a16207); }
+
+.yt-gecmis { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; min-height: 28px; }
+.yt-cip {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #7c4a03;
+  background: #fcd34d;
+}
+.yt-cip.tura { background: #fde68a; box-shadow: inset 0 0 0 2px #d97706; }
+.yt-cip:first-child { outline: 2px solid var(--ana); outline-offset: 2px; }
 
 /* ---------- Ses seviyesi çubuğu ---------- */
 .ses-kontrol { display: flex; align-items: center; gap: 6px; }
