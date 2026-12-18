@@ -5,7 +5,7 @@
    yoksa telefonda eski sürüm görünmeye devam eder.
    ============================================================ */
 
-const ONBELLEK = "gunlugum-v8";
+const ONBELLEK = "gunlugum-v9";
 
 // Uygulamanın içindeki yazı tipleri (css/yazitipleri.css bunları kullanır)
 const YAZI_TIPLERI = [
@@ -33,6 +33,7 @@ const DOSYALAR = [
   "js/notlar.js",
   "js/gorevler.js",
   "js/projeler.js",
+  "js/ses.js",
   "js/xox.js",
   "js/ayarlar.js",
   "js/app.js",

@@ -3,7 +3,7 @@
    Modlar:
      "iki"   → Aynı cihazda iki kişi
      "kolay" → Bilgisayar ortalama 3 oyunda 1 kaybeder
-     "orta"  → Bilgisayar ortalama 7 oyunda 1 kaybeder
+     "orta"  → Bilgisayar ortalama 5 oyunda 1 kaybeder
      "zor"   → Bilgisayar ortalama 15 oyunda 1 kaybeder
    Bilgisayar en iyi hamleyi minimax algoritmasıyla bulur, ama insan gibi
    ara sıra hata yapar (ayarlar aşağıda ZORLUK içinde).
@@ -60,6 +60,18 @@ const XOX = {
       })
     );
     document.getElementById("xox-yeni").addEventListener("click", () => this.yeniOyun());
+
+    // Ses aç/kapa (tercih cihazda hatırlanır)
+    this.sesAcik = Depo.oku("xox.ses", true);
+    const sesDugme = document.getElementById("xox-ses");
+    const sesYaz = () => (sesDugme.textContent = this.sesAcik ? "🔊 Ses" : "🔇 Ses");
+    sesYaz();
+    sesDugme.addEventListener("click", () => {
+      this.sesAcik = !this.sesAcik;
+      Depo.yaz("xox.ses", this.sesAcik);
+      sesYaz();
+      if (this.sesAcik) Ses.hamle("X"); // Açınca örnek bir ses
+    });
     document.getElementById("xox-sifirla").addEventListener("click", () => {
       if (!confirm("Skorlar sıfırlansın mı?")) return;
       this.skor = { X: 0, O: 0, berabere: 0 };
@@ -113,6 +125,12 @@ const XOX = {
     this.tahta[i] = this.sira;
     const sonuc = this.sonucBul(this.tahta);
 
+    if (this.sesAcik) {
+      Ses.hamle(this.sira);
+      // Galibiyet melodisi: bilgisayara karşı sen kazanınca, iki kişilikte kim kazanırsa
+      if (sonuc && sonuc.kazanan && (sonuc.kazanan === "X" || !this.bilgisayarMi())) Ses.galibiyet();
+    }
+
     if (sonuc) {
       this.bitti = true;
       this.kazananCizgi = sonuc.cizgi;
@@ -146,11 +164,12 @@ const XOX = {
      Hedef: bilgisayarın ortalama kaç oyunda bir kaybettiği.
      40.000'er oyunluk simülasyonla ayarlandı (iyi oynayan ve orta oynayan
      iki farklı oyuncu modeline karşı sonuçlar neredeyse aynı çıktı):
-       kolay → 3 oyunda 1     orta → 7 oyunda 1     zor → 15 oyunda 1
+       kolay → 3 oyunda 1     orta → 5 oyunda 1     zor → 15 oyunda 1
+     (Orta önce 7'de 1'di; fazla zor geldiği için 5'te 1'e indirildi.)
      Bir seviyeyi kolaylaştırmak için sayıları büyüt, zorlaştırmak için küçült. */
   ZORLUK: {
     kolay: { kazanmayiKacirma: 0.07, engellemeyiUnutma: 0.11, stratejiHatasi: 0.14 },
-    orta: { kazanmayiKacirma: 0.02, engellemeyiUnutma: 0.045, stratejiHatasi: 0.055 },
+    orta: { kazanmayiKacirma: 0.04, engellemeyiUnutma: 0.062, stratejiHatasi: 0.078 },
     zor: { kazanmayiKacirma: 0.004, engellemeyiUnutma: 0.018, stratejiHatasi: 0.028 },
   },
 
