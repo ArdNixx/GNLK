@@ -1,6 +1,7 @@
 /* ============================================================
    oyunlar.js — "Oyunlar" sekmesindeki oyun menüsü.
-   Menüden bir oyun seçilince o oyun açılır, "← Oyunlar" ile menüye dönülür.
+   Menüden bir oyun seçilince o oyun açılır. Oyundayken alttaki
+   "Oyunlar" sekmesine tekrar basınca menüye dönülür (app.js).
    Yeni bir oyun eklemek için:
    1) index.html'de #oyun-menu içine bir .oyun-kart (data-oyun="ad") ekle
    2) Altına <div id="oyun-ad" class="oyun gizli"> ekle
@@ -10,7 +11,6 @@
 const Oyunlar = {
   baslat() {
     document.querySelectorAll(".oyun-kart").forEach((k) => k.addEventListener("click", () => this.ac(k.dataset.oyun)));
-    document.querySelectorAll(".oyun-geri").forEach((d) => d.addEventListener("click", () => this.ac(null)));
     this.ac(Depo.oku("oyun.son", null));
   },
 

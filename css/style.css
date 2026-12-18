@@ -273,19 +273,27 @@ select {
 }
 .xox-skor div { display: flex; align-items: center; gap: 6px; }
 .xox-skor strong { color: var(--yazi); font-size: 1.1rem; }
-/* X ve O: kalın, yuvarlak hatlı yazı (Montserrat, uygulamanın içinde) + hafif ışıma.
-   Işıma, işaretin kendi renginden yapılır (text-shadow). */
-.xox-x, .xox-o, .xox-kare {
-  font-family: "Montserrat", var(--yazi-tipi);
-  font-weight: 700;
-}
+/* X ve O: yuvarlak uçlu kalın çizgilerle çizilmiş küçük resimler (js: XOX.isaretCiz)
+   + kendi renginden hafif bir ışıma. Konulunca kalemle çiziliyormuş gibi belirir. */
 .xox-x { color: var(--ana); }
 .xox-o { color: #e11d48; }
-.xox-kare.x, .xox-kare.o, .xox-x, .xox-o {
-  text-shadow:
-    0 0 6px color-mix(in srgb, currentColor 55%, transparent),
-    0 0 16px color-mix(in srgb, currentColor 35%, transparent);
+.xox-x, .xox-o { display: inline-flex; width: 1.15em; height: 1.15em; }
+.isaret {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 13;
+  stroke-linecap: round;
+  overflow: visible;
+  filter: drop-shadow(0 0 3px color-mix(in srgb, currentColor 55%, transparent))
+          drop-shadow(0 0 9px color-mix(in srgb, currentColor 30%, transparent));
 }
+.isaret line, .isaret circle { stroke-dasharray: 1; stroke-dashoffset: 0; }
+.isaret-o circle { transform: rotate(-90deg); transform-origin: 50% 50%; }
+.xox-kare .isaret line, .xox-kare .isaret circle { animation: isaret-ciz 0.28s ease-out both; }
+.xox-kare .isaret line + line { animation-delay: 0.12s; }
+@keyframes isaret-ciz { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 
 .xox-durum { text-align: center; font-size: 1.1rem; font-weight: 600; margin: 8px 0 14px; min-height: 1.5em; }
 
@@ -298,8 +306,10 @@ select {
 }
 .xox-kare {
   aspect-ratio: 1;
-  font-size: clamp(2.5rem, 12vw, 3.5rem); /* Yazı tipi: yukarıdaki X/O kuralında */
-  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16%;
   background: var(--kart);
   border: 1px solid var(--cizgi);
   border-radius: var(--kose);
@@ -316,9 +326,10 @@ select {
 .xox-kare.kazanan { background: color-mix(in srgb, var(--ana) 18%, var(--kart)); border-color: var(--ana); }
 .xox-alt { width: min(100%, 360px); margin: 16px auto 0; }
 
-/* Kazanma / kaybetme efekti: kareler köşeden köşeye dalga gibi sırayla yükselip iner.
-   Kazanınca sol üstten başlar ve zıplar; kaybedince sağ alttan başlar,
-   daha alçak ve yavaş hareket eder, kareler kısa süre kırmızımsı olur. */
+/* Oyun sonu efektleri: kareler, son hamlenin yapıldığı kareden dışa doğru
+   dalga gibi sırayla hareket eder (gecikmeler js/xox.js → efekt()).
+   Kazanınca zıplar ve yeşillenir; kaybedince alçak ve yavaş, kırmızımsı;
+   berabere bitince küçülüp büyür, sarımsı. */
 @keyframes kare-zipla {
   0%   { transform: translateY(0); }
   35%  { transform: translateY(-16px); background: color-mix(in srgb, #16a34a 20%, var(--kart)); }
@@ -333,10 +344,6 @@ select {
   100% { transform: scale(1); }
 }
 .efekt-berabere .xox-kare { animation: kare-berabere 0.6s ease-in-out both; }
-.efekt-berabere .xox-kare:nth-child(2), .efekt-berabere .xox-kare:nth-child(4),
-.efekt-berabere .xox-kare:nth-child(6), .efekt-berabere .xox-kare:nth-child(8) { animation-delay: 0.1s; }
-.efekt-berabere .xox-kare:nth-child(1), .efekt-berabere .xox-kare:nth-child(3),
-.efekt-berabere .xox-kare:nth-child(7), .efekt-berabere .xox-kare:nth-child(9) { animation-delay: 0.2s; }
 @keyframes kare-cok {
   0%   { transform: translateY(0); }
   35%  { transform: translateY(-7px); }
@@ -346,20 +353,11 @@ select {
 .efekt-kazan .xox-kare  { animation: kare-zipla 0.55s ease-in-out both; }
 .efekt-kaybet .xox-kare { animation: kare-cok 0.8s ease-in-out both; }
 
-/* Sıra: kazanınca sol üstten, kaybedince sağ alttan */
-.efekt-kazan .xox-kare:nth-child(2), .efekt-kazan .xox-kare:nth-child(4) { animation-delay: 0.07s; }
-.efekt-kazan .xox-kare:nth-child(3), .efekt-kazan .xox-kare:nth-child(5), .efekt-kazan .xox-kare:nth-child(7) { animation-delay: 0.14s; }
-.efekt-kazan .xox-kare:nth-child(6), .efekt-kazan .xox-kare:nth-child(8) { animation-delay: 0.21s; }
-.efekt-kazan .xox-kare:nth-child(9) { animation-delay: 0.28s; }
-.efekt-kaybet .xox-kare:nth-child(8), .efekt-kaybet .xox-kare:nth-child(6) { animation-delay: 0.1s; }
-.efekt-kaybet .xox-kare:nth-child(7), .efekt-kaybet .xox-kare:nth-child(5), .efekt-kaybet .xox-kare:nth-child(3) { animation-delay: 0.2s; }
-.efekt-kaybet .xox-kare:nth-child(4), .efekt-kaybet .xox-kare:nth-child(2) { animation-delay: 0.3s; }
-.efekt-kaybet .xox-kare:nth-child(1) { animation-delay: 0.4s; }
-
 /* Cihazda "hareketi azalt" açıksa efekt yapılmaz */
 @media (prefers-reduced-motion: reduce) {
-  .efekt-kazan .xox-kare, .efekt-kaybet .xox-kare, .efekt-berabere .xox-kare { animation: none; }
-  .para { transition: none !important; }
+  .efekt-kazan .xox-kare, .efekt-kaybet .xox-kare, .efekt-berabere .xox-kare,
+  .xox-kare .isaret line, .xox-kare .isaret circle, .para-zipla, .para-golge { animation: none !important; }
+  .para { transition-duration: 0.3s !important; }
 }
 
 /* ---------- Oyun menüsü ---------- */
@@ -385,54 +383,93 @@ select {
 .oyun-kart small { color: var(--soluk); font-size: 0.8rem; text-align: center; }
 
 /* ---------- Yazı Tura ---------- */
-.para-sahne { perspective: 800px; display: flex; justify-content: center; margin: 8px 0 18px; }
-.para {
+/* Para, uygulamanın ana rengiyle boyanır (Ayarlar → Görünüm'den renk değişince para da değişir).
+   Bir yüzünde güneş (Yazı), diğerinde ay ve yıldızlar (Tura) var.
+   Atınca: havaya kalkar, yukarı-aşağı yönde döner, sona doğru yavaşlayıp iner. */
+.para-sahne {
   position: relative;
-  width: 150px;
-  height: 150px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 110px; /* Havaya kalkacak yer */
+  margin-bottom: 8px;
+  perspective: 900px;
+}
+.para-zipla { position: relative; z-index: 1; }
+.para {
+  --para-acik: color-mix(in srgb, var(--ana) 45%, #ffffff);
+  --para-koyu: color-mix(in srgb, var(--ana) 75%, #000000);
+  position: relative;
+  display: block;
+  width: 170px;
+  height: 170px;
   padding: 0;
   border: none;
   border-radius: 50%;
   background: none;
   cursor: pointer;
   transform-style: preserve-3d;
-  transition: transform 1.3s cubic-bezier(0.2, 0.7, 0.3, 1);
+  /* Sona doğru yavaşlayan dönüş (süre js/yazitura.js'teki SURE ile aynı) */
+  transition: transform 3.3s cubic-bezier(0.33, 1, 0.68, 1);
+  -webkit-tap-highlight-color: transparent;
 }
 .para.donuyor { cursor: default; }
+.para:not(.donuyor):active { scale: 0.97; }
 .para-yuz {
   position: absolute;
   inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   border-radius: 50%;
-  font-family: "Montserrat", var(--yazi-tipi);
-  font-weight: 700;
-  font-size: 1.5rem;
-  letter-spacing: 0.08em;
-  color: #7c4a03;
-  background: radial-gradient(circle at 35% 30%, #fde68a, #f59e0b 60%, #b45309);
-  box-shadow: inset 0 0 0 6px #d97706, inset 0 0 0 9px #fcd34d, 0 6px 18px rgba(0, 0, 0, 0.25);
+  color: rgba(255, 255, 255, 0.92);
+  background:
+    radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.45), transparent 45%),
+    radial-gradient(circle at 50% 50%, var(--para-acik), var(--ana) 62%, var(--para-koyu));
+  box-shadow:
+    inset 0 0 0 5px color-mix(in srgb, var(--ana) 60%, #000000),
+    inset 0 0 0 8px color-mix(in srgb, var(--ana) 30%, #ffffff),
+    inset 0 -6px 14px rgba(0, 0, 0, 0.25);
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
-.para-tura { transform: rotateY(180deg); background: radial-gradient(circle at 35% 30%, #fef3c7, #fbbf24 60%, #a16207); }
-
-.yt-gecmis { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; min-height: 28px; }
-.yt-cip {
-  width: 28px;
-  height: 28px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: #7c4a03;
-  background: #fcd34d;
+.para-tura { transform: rotateX(180deg); }
+.para-cizim {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25));
 }
-.yt-cip.tura { background: #fde68a; box-shadow: inset 0 0 0 2px #d97706; }
-.yt-cip:first-child { outline: 2px solid var(--ana); outline-offset: 2px; }
+.para-cizim .dolu { fill: currentColor; stroke: none; }
+.para-cizim .ince { stroke-width: 1.6; opacity: 0.7; }
+.para-cizim .noktali { stroke-width: 1.6; stroke-dasharray: 0.5 5.2; opacity: 0.75; }
+
+/* Yerdeki gölge: para yükseldikçe küçülüp silikleşir */
+.para-golge {
+  width: 130px;
+  height: 16px;
+  margin-top: 10px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.28), transparent);
+}
+.para-sahne.atiliyor .para-zipla { animation: para-havaya 3.3s both; }
+.para-sahne.atiliyor .para-golge { animation: golge-kucul 3.3s both; }
+@keyframes para-havaya {
+  0%   { transform: translateY(0) scale(1); animation-timing-function: cubic-bezier(0.2, 0.8, 0.4, 1); }
+  32%  { transform: translateY(-105px) scale(1.12); animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0.4); }
+  82%  { transform: translateY(0) scale(1); animation-timing-function: ease-out; }
+  90%  { transform: translateY(-10px) scale(1.01); animation-timing-function: ease-in; }
+  100% { transform: translateY(0) scale(1); }
+}
+@keyframes golge-kucul {
+  0%   { transform: scale(1); opacity: 1; animation-timing-function: cubic-bezier(0.2, 0.8, 0.4, 1); }
+  32%  { transform: scale(0.55); opacity: 0.45; animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0.4); }
+  82%  { transform: scale(1); opacity: 1; }
+  90%  { transform: scale(0.92); }
+  100% { transform: scale(1); opacity: 1; }
+}
+.yt-durum { min-height: 1.5em; }
 
 /* ---------- Ses seviyesi çubuğu ---------- */
 .ses-kontrol { display: flex; align-items: center; gap: 6px; }

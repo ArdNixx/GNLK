@@ -67,6 +67,11 @@ const XOX = {
       this.ciz();
     });
 
+    // Skor tablosundaki ve oyun menüsündeki X / O harflerini de aynı çizimle değiştir
+    document.querySelectorAll("span.xox-x, span.xox-o").forEach((s) => {
+      s.replaceChildren(this.isaretCiz(s.classList.contains("xox-x") ? "X" : "O"));
+    });
+
     this.yeniOyun();
   },
 
@@ -81,12 +86,43 @@ const XOX = {
 
   oyunNo: 0,
 
-  // Karelerin sırayla yükselip inmesi (animasyonun kendisi css/style.css'te)
-  efekt(sinif) {
+  // Karelerin sırayla yükselip inmesi (animasyonun kendisi css/style.css'te).
+  // Dalga her zaman son hamlenin yapıldığı kareden başlar ve dışa doğru yayılır:
+  // her karenin gecikmesi, o kareye olan uzaklıkla orantılı.
+  efekt(sinif, merkez) {
+    const ADIM = { "efekt-kazan": 0.08, "efekt-kaybet": 0.11, "efekt-berabere": 0.09 }[sinif];
+    const r0 = Math.floor(merkez / 3), c0 = merkez % 3;
+    [...this.el.tahta.children].forEach((kare, i) => {
+      const uzaklik = Math.hypot(Math.floor(i / 3) - r0, (i % 3) - c0);
+      kare.style.animationDelay = (uzaklik * ADIM).toFixed(2) + "s";
+    });
     const t = this.el.tahta;
     t.classList.remove("efekt-kazan", "efekt-kaybet", "efekt-berabere");
     void t.offsetWidth; // Aynı efekt art arda gelirse yeniden başlasın
     t.classList.add(sinif);
+  },
+
+  // X ve O'yu yuvarlak uçlu çizgilerle çizer (yazı tipi yerine küçük bir SVG resim).
+  // Konulduğunda kalemle çiziliyormuş gibi belirir (css: .isaret).
+  isaretCiz(isaret) {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 100 100");
+    svg.setAttribute("class", "isaret isaret-" + isaret.toLowerCase());
+    svg.setAttribute("aria-hidden", "true");
+    const parca = (ad, nitelikler) => {
+      const p = document.createElementNS(ns, ad);
+      for (const [k, v] of Object.entries(nitelikler)) p.setAttribute(k, v);
+      p.setAttribute("pathLength", "1");
+      svg.append(p);
+    };
+    if (isaret === "X") {
+      parca("line", { x1: 25, y1: 25, x2: 75, y2: 75 });
+      parca("line", { x1: 75, y1: 25, x2: 25, y2: 75 });
+    } else {
+      parca("circle", { cx: 50, cy: 50, r: 27 });
+    }
+    return svg;
   },
 
   yeniOyun() {
@@ -130,13 +166,13 @@ const XOX = {
       // iki kişilikte kim kazanırsa galibiyet.
       if (!sonuc.kazanan) {
         Ses.beraberlik();
-        this.efekt("efekt-berabere");
+        this.efekt("efekt-berabere", i);
       } else if (sonuc.kazanan === "X" || !this.bilgisayarMi()) {
         Ses.galibiyet();
-        this.efekt("efekt-kazan");
+        this.efekt("efekt-kazan", i);
       } else {
         Ses.maglubiyet();
-        this.efekt("efekt-kaybet");
+        this.efekt("efekt-kaybet", i);
       }
     }
 
@@ -290,7 +326,13 @@ const XOX = {
   ciz() {
     // Kareler
     [...this.el.tahta.children].forEach((kare, i) => {
-      kare.textContent = this.tahta[i] || "";
+      // İşareti sadece değiştiyse yeniden çiz (yoksa çizim animasyonu her seferinde baştan oynar)
+      const isaret = this.tahta[i] || "";
+      if (kare.dataset.isaret !== isaret) {
+        kare.dataset.isaret = isaret;
+        kare.replaceChildren(...(isaret ? [this.isaretCiz(isaret)] : []));
+        kare.setAttribute("aria-label", `Kare ${i + 1}${isaret ? ": " + isaret : ""}`);
+      }
       kare.className = "xox-kare" + (this.tahta[i] ? " " + this.tahta[i].toLowerCase() : "");
       if (this.kazananCizgi && this.kazananCizgi.includes(i)) kare.classList.add("kazanan");
       kare.disabled = this.bitti || !!this.tahta[i];

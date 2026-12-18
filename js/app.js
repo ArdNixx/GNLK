@@ -6,7 +6,7 @@
    3) Aşağıdaki baslat listesine ekle
    ============================================================ */
 
-const SURUM = "0.9.0";
+const SURUM = "0.10.0";
 
 function bolumAc(ad) {
   document.querySelectorAll(".bolum").forEach((b) => b.classList.toggle("aktif", b.id === "bolum-" + ad));
@@ -52,7 +52,13 @@ document.addEventListener("DOMContentLoaded", () => {
   Gorunum.baslat();
   Ayarlar.baslat();
 
-  document.querySelectorAll(".sekme").forEach((s) => s.addEventListener("click", () => bolumAc(s.dataset.bolum)));
+  document.querySelectorAll(".sekme").forEach((s) =>
+    s.addEventListener("click", () => {
+      // Oyunlar sekmesi zaten açıkken tekrar basılırsa oyun menüsüne dön
+      if (s.dataset.bolum === "oyunlar" && s.classList.contains("secili")) Oyunlar.ac(null);
+      bolumAc(s.dataset.bolum);
+    })
+  );
   let son = Depo.oku("sonBolum", "notlar");
   if (son === "xox") son = "oyunlar"; // XOX artık Oyunlar sekmesinin içinde
   if (!document.getElementById("bolum-" + son)) son = "notlar";

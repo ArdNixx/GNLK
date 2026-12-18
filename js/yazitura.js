@@ -1,35 +1,29 @@
 /* ============================================================
-   yazitura.js — Yazı Tura oyunu.
+   yazitura.js — Yazı Tura.
+   Paraya dokununca atılır. Güneşli yüz = Yazı, ay ve yıldızlı yüz = Tura.
    Her atış bir öncekinden tamamen bağımsızdır ve tam yarı yarıyadır:
    sonuç, tarayıcının güvenli rastgele sayı üretecinden (crypto) gelir.
-   "Üst üste 5 tura geldi, sıra yazıda" diye bir şey yoktur;
-   her atışta ihtimal yeniden %50 - %50'dir.
+   Önceki atışlar hatırlanmaz; her atışta ihtimal yeniden %50 - %50'dir.
    ============================================================ */
 
 const YaziTura = {
-  sayim: { yazi: 0, tura: 0 },
-  gecmis: [], // Son atışlar (en yenisi başta)
+  SURE: 3300, // Atışın süresi (ms) — css/style.css'teki 3.3s ile aynı olmalı
   aci: 0, // Paranın şu anki dönüş açısı (derece)
   atiliyor: false,
 
   baslat() {
-    this.sayim = Depo.oku("yazitura.sayim", { yazi: 0, tura: 0 });
-    this.gecmis = Depo.oku("yazitura.gecmis", []);
     this.el = {
+      sahne: document.getElementById("yt-sahne"),
       para: document.getElementById("yt-para"),
       durum: document.getElementById("yt-durum"),
-      gecmis: document.getElementById("yt-gecmis"),
     };
+    document.querySelector(".para-yazi").append(this.gunesCiz());
+    document.querySelector(".para-tura").append(this.ayCiz());
     this.el.para.addEventListener("click", () => this.at());
-    document.getElementById("yt-at").addEventListener("click", () => this.at());
-    document.getElementById("yt-sifirla").addEventListener("click", () => {
-      if (!confirm("Yazı Tura sayıları sıfırlansın mı?")) return;
-      this.sayim = { yazi: 0, tura: 0 };
-      this.gecmis = [];
-      this.kaydet();
-      this.ciz();
-    });
-    this.ciz();
+
+    // Eski sürümün tuttuğu sayılar ve geçmiş artık kullanılmıyor; temizle
+    localStorage.removeItem(Depo.ONEK + "yazitura.sayim");
+    localStorage.removeItem(Depo.ONEK + "yazitura.gecmis");
   },
 
   // Tam %50: 0 ile 4.294.967.295 arasında rastgele bir sayının yarıdan küçük olup olmadığı
@@ -43,46 +37,77 @@ const YaziTura = {
     this.atiliyor = true;
     const sonuc = this.rastgeleSonuc();
 
-    // Para birkaç tur döner, sonuç yüzü öne gelecek şekilde durur
-    // (0° = YAZI önde, 180° = TURA önde)
-    const turSayisi = 5 + Math.floor(Math.random() * 3);
+    // Para yukarı-aşağı yönde (yatay eksende) birkaç tur döner ve
+    // sonuç yüzü öne gelecek şekilde durur (0° = güneş/Yazı, 180° = ay/Tura)
+    const tur = 9 + Math.floor(Math.random() * 3);
     const hedef = sonuc === "yazi" ? 0 : 180;
-    this.aci = this.aci - (this.aci % 360) + turSayisi * 360 + hedef;
+    const baslangic = this.aci;
+    this.aci = baslangic - (baslangic % 360) + tur * 360 + hedef;
+    const donus = (this.aci - baslangic) / 360; // Bu atışta dönülen tur sayısı
+
     this.el.para.classList.add("donuyor");
-    this.el.para.style.transform = `rotateY(${this.aci}deg)`;
-    this.el.durum.textContent = "Para havada…";
-    Ses.paraAt();
+    this.el.sahne.classList.remove("atiliyor");
+    void this.el.sahne.offsetWidth; // Havaya kalkma animasyonu her atışta baştan başlasın
+    this.el.sahne.classList.add("atiliyor");
+    this.el.para.style.transform = `rotateX(${this.aci}deg)`;
+    this.el.durum.textContent = "";
+    Ses.paraAt(donus, this.SURE / 1000);
 
     setTimeout(() => {
       this.el.para.classList.remove("donuyor");
-      this.sayim[sonuc]++;
-      this.gecmis.unshift(sonuc);
-      this.gecmis = this.gecmis.slice(0, 12);
-      this.kaydet();
-      this.ciz();
-      this.el.durum.textContent = sonuc === "yazi" ? "YAZI geldi!" : "TURA geldi!";
+      this.el.durum.textContent = sonuc === "yazi" ? "Yazı" : "Tura";
       Ses.paraDus();
       this.atiliyor = false;
-    }, 1300);
+    }, this.SURE);
   },
 
-  kaydet() {
-    Depo.yaz("yazitura.sayim", this.sayim);
-    Depo.yaz("yazitura.gecmis", this.gecmis);
+  /* ---------- Para yüzlerindeki çizimler (küçük SVG resimler) ---------- */
+  svg() {
+    const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    s.setAttribute("viewBox", "0 0 100 100");
+    s.setAttribute("class", "para-cizim");
+    s.setAttribute("aria-hidden", "true");
+    // Kenar süsü: noktalı dış halka + ince iç halka
+    this.ekle(s, "circle", { cx: 50, cy: 50, r: 41, class: "noktali", pathLength: 100 });
+    this.ekle(s, "circle", { cx: 50, cy: 50, r: 36, class: "ince" });
+    return s;
   },
 
-  ciz() {
-    document.getElementById("yt-yazi").textContent = this.sayim.yazi;
-    document.getElementById("yt-tura").textContent = this.sayim.tura;
-    document.getElementById("yt-toplam").textContent = this.sayim.yazi + this.sayim.tura;
-    this.el.gecmis.replaceChildren(
-      ...this.gecmis.map((s) => {
-        const c = document.createElement("span");
-        c.className = "yt-cip " + s;
-        c.textContent = s === "yazi" ? "Y" : "T";
-        c.title = s === "yazi" ? "Yazı" : "Tura";
-        return c;
-      })
-    );
+  ekle(ust, ad, nitelikler) {
+    const p = document.createElementNS("http://www.w3.org/2000/svg", ad);
+    for (const [k, v] of Object.entries(nitelikler)) p.setAttribute(k, v);
+    ust.append(p);
+    return p;
+  },
+
+  // Yazı yüzü: ışınlı bir güneş
+  gunesCiz() {
+    const s = this.svg();
+    this.ekle(s, "circle", { cx: 50, cy: 50, r: 11, class: "dolu" });
+    this.ekle(s, "circle", { cx: 50, cy: 50, r: 15.5, class: "ince" });
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      const ic = 19.5, dis = i % 2 ? 25 : 29.5; // Uzun-kısa sırayla
+      this.ekle(s, "line", {
+        x1: (50 + Math.cos(a) * ic).toFixed(2), y1: (50 + Math.sin(a) * ic).toFixed(2),
+        x2: (50 + Math.cos(a) * dis).toFixed(2), y2: (50 + Math.sin(a) * dis).toFixed(2),
+      });
+    }
+    return s;
+  },
+
+  // Tura yüzü: hilal ve üç parıltı
+  ayCiz() {
+    const s = this.svg();
+    this.ekle(s, "path", { class: "dolu", d: "M60 32.8 A21 21 0 1 0 67 58.9 A15 15 0 0 1 60 32.8 Z", transform: "translate(-4 0)" });
+    // Dört köşeli parıltı: (x, y) merkezli, b büyüklüğünde
+    const parilti = (x, y, b) => {
+      const k = b * 0.26;
+      return `M${x} ${y - b} L${x + k} ${y - k} L${x + b} ${y} L${x + k} ${y + k} L${x} ${y + b} L${x - k} ${y + k} L${x - b} ${y} L${x - k} ${y - k} Z`;
+    };
+    this.ekle(s, "path", { class: "dolu", d: parilti(62, 45, 5.5) });
+    this.ekle(s, "path", { class: "dolu", d: parilti(71, 59, 3.5) });
+    this.ekle(s, "path", { class: "dolu", d: parilti(69, 30, 2.6) });
+    return s;
   },
 };

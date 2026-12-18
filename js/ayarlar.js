@@ -122,10 +122,9 @@ const Ayarlar = {
       satirlar.push(`${ad}: ${parca.length ? parca.join(", ") : "değişiklik yok"}`);
     }
 
-    // 3) Oyun skorları (XOX ve Yazı Tura sayıları): her değerin büyüğü
+    // 3) XOX skorları: her değerin büyüğü
     for (const [anahtar, skor] of Object.entries(gelen)) {
-      const skorMu = anahtar.startsWith("xox.skor.") || anahtar === "yazitura.sayim";
-      if (!skorMu || !skor || typeof skor !== "object") continue;
+      if (!anahtar.startsWith("xox.skor.") || !skor || typeof skor !== "object") continue;
       const yerel = Depo.oku(anahtar, {});
       for (const [k, v] of Object.entries(skor)) yerel[k] = Math.max(Number(yerel[k]) || 0, Number(v) || 0);
       Depo.yaz(anahtar, yerel);

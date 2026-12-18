@@ -26,10 +26,10 @@ const Ses = {
     this.simgeleriGuncelle();
 
     // Uygulamadaki her düğmeye hafif bir tıklama sesi
-    // (XOX kareleri, para ve "Parayı at" kendi seslerini çaldığı için hariç)
+    // (XOX kareleri ve para kendi seslerini çaldığı için hariç)
     document.addEventListener("click", (e) => {
       const hedef = e.target.closest("button, input[type=checkbox]");
-      if (hedef && !hedef.disabled && !hedef.matches(".xox-kare, .para, #yt-at")) this.tik();
+      if (hedef && !hedef.disabled && !hedef.matches(".xox-kare, .para")) this.tik();
     });
   },
 
@@ -92,9 +92,14 @@ const Ses = {
     this.nota(900, 0, 0.02, 0.012, "sine", 700);
   },
 
-  // Yazı Tura: para dönerken hafif, giderek seyrekleşen "tır tır" sesleri
-  paraAt() {
-    [0, 0.09, 0.19, 0.3, 0.43, 0.58, 0.76, 0.97].forEach((g, i) => this.nota(1500 - i * 60, g, 0.03, 0.03, "sine", 1100));
+  // Yazı Tura: para her tur döndüğünde hafif bir "tır".
+  // Dönüş sona doğru yavaşladığı için sesler de giderek seyrekleşir
+  // (zamanlar, CSS'teki yavaşlama eğrisinin tersinden hesaplanır).
+  paraAt(tur, sure) {
+    for (let k = 1; k < tur; k++) {
+      const zaman = sure * (1 - Math.cbrt(1 - k / tur));
+      this.nota(1400 - k * 25, zaman, 0.03, 0.022, "sine", 1050);
+    }
   },
 
   // Para yere düşünce kısa, metalik bir "çın"
