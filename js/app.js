@@ -6,7 +6,7 @@
    3) Aşağıdaki baslat listesine ekle
    ============================================================ */
 
-const SURUM = "0.11.1";
+const SURUM = "0.11.2";
 
 function bolumAc(ad) {
   document.querySelectorAll(".bolum").forEach((b) => b.classList.toggle("aktif", b.id === "bolum-" + ad));

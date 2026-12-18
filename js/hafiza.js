@@ -23,13 +23,14 @@ const Hafiza = {
     "⚽", "🎈", "🎁", "🎸", "🚀", "⛵",
   ],
 
-  SES_GECIKMESI: 1000, // Eşleşti / eşleşmedi sesi, ikinci kart açıldıktan kaç ms sonra çalsın
-  KAPANMA_SURESI: 1600, // Eşleşmeyen iki kart kaç ms açık kalsın (ses çaldıktan sonra kapansın)
+  SES_GECIKMESI: 500, // Eşleşti / eşleşmedi sesi, ikinci kart açıldıktan kaç ms sonra çalsın
+  TITREME_SURESI: 400, // Yanlış eşte kartların titremesi (css'teki 0.4s ile aynı olmalı)
+  DONUS_SURESI: 350, // Kartın ters dönmesi (css'teki 0.35s ile aynı olmalı)
 
-  // Sesi biraz bekleyip çalar; bu arada yeni oyun başladıysa çalmaz
-  sonraCal(sesCal) {
+  // Bir işi biraz bekleyip yapar; bu arada yeni oyun başladıysa yapmaz
+  sonra(ms, is) {
     const no = this.oyunNo;
-    setTimeout(() => no === this.oyunNo && sesCal(), this.SES_GECIKMESI);
+    setTimeout(() => no === this.oyunNo && is(), ms);
   },
 
   baslat() {
@@ -75,7 +76,7 @@ const Hafiza = {
   },
 
   yeniOyun() {
-    clearTimeout(this.kapatmaZamanlayici);
+    this.kilitli = false; // true iken (yanlış kartlar kapanana kadar) kart açılamaz
     const { sutun, satir } = this.MODLAR[this.mod];
     const ciftSayisi = (sutun * satir) / 2;
     const secilenler = this.karistir([...this.RESIMLER]).slice(0, ciftSayisi);
@@ -118,10 +119,7 @@ const Hafiza = {
 
   kartAc(i) {
     const k = this.kartlar[i];
-    if (this.bitti || k.durum !== "kapali") return;
-
-    // Eşleşmeyen iki kart hâlâ açıksa beklemeden kapat, yeni kartı aç
-    if (this.acik.length === 2) this.yanlislariKapat();
+    if (this.bitti || this.kilitli || k.durum !== "kapali") return;
 
     if (!this.basladi) {
       this.basladi = true;
@@ -144,16 +142,26 @@ const Hafiza = {
       this.kartCiz(a);
       this.kartCiz(b);
       if (this.kartlar.every((x) => x.durum === "eslesti")) this.oyunBitti(b);
-      else this.sonraCal(() => Ses.eslesme());
+      else this.sonra(this.SES_GECIKMESI, () => Ses.eslesme());
     } else {
-      this.sonraCal(() => Ses.eslesmedi());
-      this.kapatmaZamanlayici = setTimeout(() => this.yanlislariKapat(), this.KAPANMA_SURESI);
+      // Yanlış eş: kartlar kapanıp düzelene kadar başka kart açılamaz.
+      // Önce ses + titreme, titreme bitince kartlar ters döner, dönüş bitince kilit açılır.
+      this.kilitli = true;
+      const kartlar = [a, b].map((j) => this.el.tahta.children[j]);
+      this.sonra(this.SES_GECIKMESI, () => {
+        Ses.eslesmedi();
+        kartlar.forEach((kart) => kart.classList.add("titre"));
+        this.sonra(this.TITREME_SURESI, () => {
+          kartlar.forEach((kart) => kart.classList.remove("titre"));
+          this.yanlislariKapat();
+          this.sonra(this.DONUS_SURESI, () => (this.kilitli = false));
+        });
+      });
     }
     this.bilgiCiz();
   },
 
   yanlislariKapat() {
-    clearTimeout(this.kapatmaZamanlayici);
     this.acik.forEach((j) => {
       this.kartlar[j].durum = "kapali";
       this.kartCiz(j);
@@ -195,7 +203,7 @@ const Hafiza = {
       });
       this.el.tahta.classList.add("efekt-kazan");
       Ses.galibiyet();
-    }, this.SES_GECIKMESI); // Diğer eşleşme sesleri gibi 1 saniye sonra
+    }, this.SES_GECIKMESI); // Diğer eşleşme sesleriyle aynı anda
   },
 
   sayacIlerlet() {

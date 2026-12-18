@@ -453,10 +453,20 @@ select {
   45%  { transform: rotateY(180deg) scale(1.12); }
   100% { transform: rotateY(180deg) scale(1); }
 }
+/* Yanlış eş: iki kart kısa bir süre sağa sola titrer (süre js/hafiza.js → TITREME_SURESI) */
+.hafiza-kart.titre { animation: hafiza-titre 0.4s ease-in-out; }
+.hafiza-kart.titre .hafiza-on { border-color: color-mix(in srgb, #e11d48 60%, var(--cizgi)); }
+@keyframes hafiza-titre {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-4px) rotate(-1.5deg); }
+  40% { transform: translateX(4px) rotate(1.5deg); }
+  60% { transform: translateX(-3px) rotate(-1deg); }
+  80% { transform: translateX(2px); }
+}
 .efekt-kazan .hafiza-kart { animation: kare-zipla 0.55s ease-in-out both; }
 @media (prefers-reduced-motion: reduce) {
   .hafiza-ic { transition-duration: 0.01s; }
-  .hafiza-kart.eslesti .hafiza-on, .efekt-kazan .hafiza-kart { animation: none !important; }
+  .hafiza-kart.eslesti .hafiza-on, .hafiza-kart.titre, .efekt-kazan .hafiza-kart { animation: none !important; }
 }
 
 /* ---------- Oyun menüsü ---------- */
