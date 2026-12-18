@@ -5,13 +5,31 @@
    yoksa telefonda eski sürüm görünmeye devam eder.
    ============================================================ */
 
-const ONBELLEK = "gunlugum-v6";
+const ONBELLEK = "gunlugum-v7";
+
+// Uygulamanın içindeki yazı tipleri (css/yazitipleri.css bunları kullanır)
+const YAZI_TIPLERI = [
+  "roboto-latin-400-700", "roboto-latin-ext-400-700",
+  "inter-latin-400-700", "inter-latin-ext-400-700",
+  "open-sans-latin-400-700", "open-sans-latin-ext-400-700",
+  "poppins-latin-400", "poppins-latin-ext-400", "poppins-latin-500", "poppins-latin-ext-500",
+  "poppins-latin-600", "poppins-latin-ext-600", "poppins-latin-700", "poppins-latin-ext-700",
+  "montserrat-latin-400-700", "montserrat-latin-ext-400-700",
+  "lato-latin-400", "lato-latin-ext-400", "lato-latin-700", "lato-latin-ext-700",
+  "nunito-latin-400-700", "nunito-latin-ext-400-700",
+  "noto-sans-latin-400-700", "noto-sans-latin-ext-400-700",
+  "raleway-latin-400-700", "raleway-latin-ext-400-700",
+  "rubik-latin-400-700", "rubik-latin-ext-400-700",
+].map((ad) => `fonts/${ad}.woff2`);
+
 const DOSYALAR = [
   "./",
   "index.html",
   "manifest.json",
   "css/style.css",
+  "css/yazitipleri.css",
   "js/depo.js",
+  "js/gorunum.js",
   "js/notlar.js",
   "js/gorevler.js",
   "js/projeler.js",
@@ -21,6 +39,7 @@ const DOSYALAR = [
   "icons/icon.svg",
   "icons/icon-192.png",
   "icons/icon-512.png",
+  ...YAZI_TIPLERI,
 ];
 
 self.addEventListener("install", (e) => {

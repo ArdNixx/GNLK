@@ -18,10 +18,11 @@
         content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'">
 
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/yazitipleri.css">
 </head>
 <body>
   <header class="ust-bar">
-    <h1>Günlüğüm</h1>
+    <h1>GNLK</h1>
     <span id="tarih" class="tarih"></span>
   </header>
 
@@ -139,6 +140,14 @@
     <!-- ============ AYARLAR ============ -->
     <section id="bolum-ayarlar" class="bolum">
       <div class="kart">
+        <h2>Görünüm</h2>
+        <p>Ana renk</p>
+        <div id="renk-secenekleri" class="renk-secenekleri"></div>
+        <p class="yazi-baslik">Yazı tipi</p>
+        <div id="yazi-secenekleri" class="yazi-secenekleri"></div>
+      </div>
+
+      <div class="kart">
         <h2>Yedekleme</h2>
         <p>Verilerin sadece bu cihazda saklanıyor. Ara sıra yedek almayı unutma.</p>
         <div class="buton-satiri">
@@ -179,6 +188,7 @@
   <div id="bildirim" class="bildirim" role="status" aria-live="polite"></div>
 
   <script src="js/depo.js"></script>
+  <script src="js/gorunum.js"></script>
   <script src="js/notlar.js"></script>
   <script src="js/gorevler.js"></script>
   <script src="js/projeler.js"></script>

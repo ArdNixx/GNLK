@@ -27,13 +27,37 @@
   }
 }
 
+/* ---------- Ana renk seçenekleri (Ayarlar → Görünüm) ----------
+   Her rengin açık tema ve koyu tema için bir tonu var.
+   Liste js/gorunum.js'teki RENKLER ile aynı olmalı. */
+:root[data-renk="eflatun"] { --ana: #9333ea; }
+:root[data-renk="mavi"]    { --ana: #2563eb; }
+:root[data-renk="turkuaz"] { --ana: #0e7490; }
+:root[data-renk="yesil"]   { --ana: #15803d; }
+:root[data-renk="turuncu"] { --ana: #c2410c; }
+:root[data-renk="pembe"]   { --ana: #db2777; }
+:root[data-renk="grafit"]  { --ana: #374151; }
+
+@media (prefers-color-scheme: dark) {
+  :root[data-renk="eflatun"] { --ana: #a855f7; }
+  :root[data-renk="mavi"]    { --ana: #3b82f6; }
+  :root[data-renk="turkuaz"] { --ana: #0891b2; }
+  :root[data-renk="yesil"]   { --ana: #16a34a; }
+  :root[data-renk="turuncu"] { --ana: #ea580c; }
+  :root[data-renk="pembe"]   { --ana: #ec4899; }
+  :root[data-renk="grafit"]  { --ana: #6b7280; }
+}
+
+/* Yazı tipi: varsayılan cihazın kendi yazısı. Diğerleri css/yazitipleri.css'te. */
+:root, [data-yazi="sistem"] { --yazi-tipi: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+
 * { box-sizing: border-box; }
 
 html, body {
   margin: 0;
   background: var(--arka);
   color: var(--yazi);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--yazi-tipi, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
   font-size: 16px;
   line-height: 1.45;
 }
@@ -284,6 +308,33 @@ select {
 
 /* ---------- Ayarlar ---------- */
 .surum { text-align: center; color: var(--soluk); font-size: 0.8rem; }
+.kart p.yazi-baslik { margin-top: 16px; }
+
+.renk-secenekleri { display: flex; flex-wrap: wrap; gap: 10px; }
+.renk-secenek {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--ornek);
+  border: 3px solid var(--kart);
+  box-shadow: 0 0 0 1px var(--cizgi);
+  cursor: pointer;
+}
+.renk-secenek.secili { box-shadow: 0 0 0 2px var(--yazi); }
+
+.yazi-secenekleri { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+.yazi-secenek {
+  padding: 10px 12px;
+  font-family: var(--yazi-tipi, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  font-size: 0.95rem;
+  color: var(--yazi);
+  background: var(--kart);
+  border: 1px solid var(--cizgi);
+  border-radius: 10px;
+  cursor: pointer;
+  text-align: left;
+}
+.yazi-secenek.secili { border-color: var(--ana); box-shadow: 0 0 0 1px var(--ana); color: var(--ana); }
 
 /* ---------- Alt menü ---------- */
 .alt-menu {

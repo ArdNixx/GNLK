@@ -30,11 +30,14 @@ Chrome/Edge'de adres çubuğundaki "Uygulamayı yükle" simgesiyle masaüstü uy
 |---|---|
 | `index.html` | Sayfanın iskeleti: hangi bölüm, buton, kutu nerede |
 | `css/style.css` | Görünüm: renkler, boşluklar, koyu tema |
+| `css/yazitipleri.css` | Uygulamanın içinde gelen 10 yazı tipinin tanımı |
+| `fonts/` | Yazı tipi dosyaları (Google Fonts'tan, açık lisanslı; dışarıdan yüklenmez) |
 | `js/depo.js` | Verileri cihaza kaydetme/okuma (tüm bölümler bunu kullanır) |
+| `js/gorunum.js` | Ayarlar → Görünüm: ana renk ve yazı tipi seçimi |
 | `js/notlar.js` | Not ekleme, düzenleme, silme, arama |
 | `js/gorevler.js` | Yapılacaklar listesi |
 | `js/projeler.js` | Proje takibi (durum, adımlar, ilerleme çubuğu) |
-| `js/xox.js` | XOX oyunu (kolay / zor / iki kişi) |
+| `js/xox.js` | XOX oyunu (kolay / zor / yenilmez / iki kişi) |
 | `js/ayarlar.js` | Yedek alma, yedekten yükleme (birleştir / değiştir) |
 | `js/app.js` | Uygulamayı başlatır, sekmeler arası geçiş |
 | `manifest.json` | Uygulamanın adı, simgesi, renkleri (kurulum için) |
