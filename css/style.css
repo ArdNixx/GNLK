@@ -396,14 +396,17 @@ select {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding-top: 110px; /* Havaya kalkacak yer */
+  padding-top: 70px; /* Havaya kalkacak yer */
   margin-bottom: 8px;
   perspective: 900px;
-}
-.para-zipla { position: relative; z-index: 1; }
-.para {
+  --para-kalinlik: 12px; /* js/yazitura.js'teki KALINLIK ile aynı olmalı */
   --para-acik: color-mix(in srgb, var(--ana) 45%, #ffffff);
   --para-koyu: color-mix(in srgb, var(--ana) 75%, #000000);
+}
+.para-zipla { position: relative; z-index: 1; transform-style: preserve-3d; }
+/* Para masada hafif eğik durur; böylece kalınlığı (kenarı) görünür */
+.para-egim { transform-style: preserve-3d; transform: rotateX(22deg); }
+.para {
   position: relative;
   display: block;
   width: 170px;
@@ -435,7 +438,16 @@ select {
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
-.para-tura { transform: rotateX(180deg); }
+/* Yüzler kalınlığın iki ucuna oturur */
+.para-yazi { transform: translateZ(calc(var(--para-kalinlik) / 2)); }
+.para-tura { transform: rotateX(180deg) translateZ(calc(var(--para-kalinlik) / 2)); }
+/* Kenar katmanları: tırtıllı para kenarı (ince açık-koyu çizgiler) */
+.para-kenar {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: repeating-conic-gradient(var(--para-koyu) 0deg 2deg, color-mix(in srgb, var(--ana) 70%, #ffffff) 2deg 4deg);
+}
 .para-cizim {
   width: 100%;
   height: 100%;
@@ -462,19 +474,28 @@ select {
 .para-sahne.atiliyor .para-golge { animation: golge-kucul 3.3s both; }
 @keyframes para-havaya {
   0%   { transform: translateY(0) scale(1); animation-timing-function: cubic-bezier(0.2, 0.8, 0.4, 1); }
-  32%  { transform: translateY(-105px) scale(1.12); animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0.4); }
+  32%  { transform: translateY(-55px) scale(1.07); animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0.4); }
   82%  { transform: translateY(0) scale(1); animation-timing-function: ease-out; }
-  90%  { transform: translateY(-10px) scale(1.01); animation-timing-function: ease-in; }
+  90%  { transform: translateY(-6px) scale(1.005); animation-timing-function: ease-in; }
   100% { transform: translateY(0) scale(1); }
 }
 @keyframes golge-kucul {
   0%   { transform: scale(1); opacity: 1; animation-timing-function: cubic-bezier(0.2, 0.8, 0.4, 1); }
-  32%  { transform: scale(0.55); opacity: 0.45; animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0.4); }
+  32%  { transform: scale(0.7); opacity: 0.6; animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0.4); }
   82%  { transform: scale(1); opacity: 1; }
-  90%  { transform: scale(0.92); }
+  90%  { transform: scale(0.95); }
   100% { transform: scale(1); opacity: 1; }
 }
-.yt-durum { min-height: 1.5em; }
+/* Sonuç yazısı: büyük ve paranın epey altında */
+.yt-durum {
+  min-height: 1.3em;
+  margin-top: 56px;
+  font-size: 2.2rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ana);
+}
+.yt-durum.ipucu { font-size: 1rem; font-weight: 500; color: var(--soluk); }
 
 /* ---------- Ses seviyesi çubuğu ---------- */
 .ses-kontrol { display: flex; align-items: center; gap: 6px; }

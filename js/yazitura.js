@@ -19,6 +19,7 @@ const YaziTura = {
     };
     document.querySelector(".para-yazi").append(this.gunesCiz());
     document.querySelector(".para-tura").append(this.ayCiz());
+    this.kenarEkle();
     this.el.para.addEventListener("click", () => this.at());
 
     // Eski sürümün tuttuğu sayılar ve geçmiş artık kullanılmıyor; temizle
@@ -51,6 +52,7 @@ const YaziTura = {
     this.el.sahne.classList.add("atiliyor");
     this.el.para.style.transform = `rotateX(${this.aci}deg)`;
     this.el.durum.textContent = "";
+    this.el.durum.classList.remove("ipucu");
     Ses.paraAt(donus, this.SURE / 1000);
 
     setTimeout(() => {
@@ -59,6 +61,19 @@ const YaziTura = {
       Ses.paraDus();
       this.atiliyor = false;
     }, this.SURE);
+  },
+
+  // Paranın kalınlığı: iki yüzün arasına üst üste ince diskler dizilir.
+  // Para eğilince ya da dönerken bu disklerin kenarları, tırtıllı bir para kenarı gibi görünür.
+  KALINLIK: 12, // piksel — css'teki --para-kalinlik ile aynı olmalı
+  kenarEkle() {
+    const para = this.el.para;
+    for (let z = -this.KALINLIK / 2 + 0.5; z < this.KALINLIK / 2; z += 1) {
+      const katman = document.createElement("span");
+      katman.className = "para-kenar";
+      katman.style.transform = `translateZ(${z}px)`;
+      para.prepend(katman);
+    }
   },
 
   /* ---------- Para yüzlerindeki çizimler (küçük SVG resimler) ---------- */

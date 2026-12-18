@@ -163,14 +163,17 @@
         <!-- Para: yüzlerdeki çizimler js/yazitura.js tarafından çizilir -->
         <div id="yt-sahne" class="para-sahne">
           <div class="para-zipla">
-            <button id="yt-para" class="para" aria-label="Parayı at">
-              <span class="para-yuz para-yazi"></span>
-              <span class="para-yuz para-tura"></span>
-            </button>
+            <div class="para-egim">
+              <button id="yt-para" class="para" aria-label="Parayı at">
+                <!-- Kenar katmanları (paranın kalınlığı) js/yazitura.js tarafından eklenir -->
+                <span class="para-yuz para-yazi"></span>
+                <span class="para-yuz para-tura"></span>
+              </button>
+            </div>
           </div>
           <div class="para-golge"></div>
         </div>
-        <p id="yt-durum" class="xox-durum yt-durum" aria-live="polite">Atmak için paraya dokun</p>
+        <p id="yt-durum" class="xox-durum yt-durum ipucu" aria-live="polite">Atmak için paraya dokun</p>
       </div>
     </section>
 
