@@ -1,0 +1,8 @@
+# Git'in takip etmeyeceği dosyalar
+# Yedek dosyaların kişisel verilerini içerir: asla GitHub'a yüklenmesin
+gunlugum-yedek-*.json
+
+# Sistem/editör dosyaları
+Thumbs.db
+desktop.ini
+.vscode/

@@ -1,0 +1,236 @@
+/* ============================================================
+   Renkler: tek yerden değiştirilebilir.
+   Cihaz koyu temadaysa otomatik olarak koyu renkler kullanılır.
+   ============================================================ */
+:root {
+  --arka: #f5f5f7;
+  --kart: #ffffff;
+  --yazi: #1d1d1f;
+  --soluk: #6e6e73;
+  --cizgi: #e2e2e6;
+  --ana: #4f46e5;
+  --ana-yazi: #ffffff;
+  --tehlike: #dc2626;
+  --golge: 0 1px 3px rgba(0, 0, 0, 0.08);
+  --kose: 12px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --arka: #111114;
+    --kart: #1c1c21;
+    --yazi: #f2f2f5;
+    --soluk: #9a9aa3;
+    --cizgi: #2e2e35;
+    --ana: #6d66f0;
+    --golge: none;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  background: var(--arka);
+  color: var(--yazi);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+/* ---------- Üst bar ---------- */
+.ust-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+  background: var(--arka);
+  border-bottom: 1px solid var(--cizgi);
+}
+.ust-bar h1 { margin: 0; font-size: 1.3rem; }
+.tarih { color: var(--soluk); font-size: 0.9rem; }
+
+main {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 16px 16px calc(90px + env(safe-area-inset-bottom));
+}
+
+/* ---------- Bölümler (sekmeler) ---------- */
+.bolum { display: none; }
+.bolum.aktif { display: block; }
+
+/* ---------- Ortak parçalar ---------- */
+.kart {
+  background: var(--kart);
+  border: 1px solid var(--cizgi);
+  border-radius: var(--kose);
+  box-shadow: var(--golge);
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.kart h2 { margin: 0 0 6px; font-size: 1.05rem; }
+.kart p { margin: 0 0 12px; color: var(--soluk); }
+
+.gizli { display: none !important; }
+.bosluk { flex: 1; }
+
+input[type="text"], input[type="search"], textarea {
+  width: 100%;
+  padding: 10px 12px;
+  font: inherit;
+  color: inherit;
+  background: var(--kart);
+  border: 1px solid var(--cizgi);
+  border-radius: 10px;
+  outline: none;
+}
+input:focus, textarea:focus { border-color: var(--ana); }
+textarea { resize: vertical; margin-top: 8px; }
+
+.buton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 14px;
+  font: inherit;
+  font-weight: 500;
+  color: var(--yazi);
+  background: var(--kart);
+  border: 1px solid var(--cizgi);
+  border-radius: 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.buton:hover { filter: brightness(0.97); }
+.buton.ana { background: var(--ana); border-color: var(--ana); color: var(--ana-yazi); }
+.buton.tehlike { color: var(--tehlike); border-color: var(--tehlike); }
+.buton.kucuk { padding: 6px 10px; font-size: 0.85rem; }
+
+.arac-satiri, .buton-satiri {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.arac-satiri input { flex: 1; min-width: 0; width: auto; }
+.buton-satiri { margin: 12px 0 0; }
+
+.liste { list-style: none; margin: 0; padding: 0; }
+.bos-mesaj { text-align: center; color: var(--soluk); padding: 32px 0; }
+
+/* ---------- Notlar ---------- */
+.not-ogesi {
+  background: var(--kart);
+  border: 1px solid var(--cizgi);
+  border-radius: var(--kose);
+  box-shadow: var(--golge);
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  cursor: pointer;
+}
+.not-ogesi:hover { border-color: var(--ana); }
+.not-ogesi h3 { margin: 0 0 4px; font-size: 1rem; }
+.not-ogesi p {
+  margin: 0;
+  color: var(--soluk);
+  font-size: 0.9rem;
+  white-space: pre-wrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.not-ogesi time { display: block; margin-top: 6px; font-size: 0.75rem; color: var(--soluk); }
+
+/* ---------- Görevler ---------- */
+.filtreler { display: flex; gap: 6px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+.filtre {
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--soluk);
+  background: transparent;
+  border: 1px solid var(--cizgi);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.filtre.secili { color: var(--ana-yazi); background: var(--ana); border-color: var(--ana); }
+
+.gorev-ogesi {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--kart);
+  border: 1px solid var(--cizgi);
+  border-radius: var(--kose);
+  padding: 10px 12px;
+  margin-bottom: 8px;
+}
+.gorev-ogesi input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--ana); flex-shrink: 0; cursor: pointer; }
+.gorev-ogesi span { flex: 1; word-break: break-word; }
+.gorev-ogesi.bitti span { text-decoration: line-through; color: var(--soluk); }
+.sil-dugme {
+  background: none;
+  border: none;
+  color: var(--soluk);
+  font-size: 1.2rem;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+.sil-dugme:hover { color: var(--tehlike); }
+
+/* ---------- Ayarlar ---------- */
+.surum { text-align: center; color: var(--soluk); font-size: 0.8rem; }
+
+/* ---------- Alt menü ---------- */
+.alt-menu {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  background: var(--kart);
+  border-top: 1px solid var(--cizgi);
+}
+.sekme {
+  flex: 1;
+  max-width: 160px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px;
+  font: inherit;
+  font-size: 0.75rem;
+  color: var(--soluk);
+  background: none;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.sekme span { font-size: 1.3rem; }
+.sekme.secili { color: var(--ana); background: color-mix(in srgb, var(--ana) 12%, transparent); }
+
+/* ---------- Bildirim ---------- */
+.bildirim {
+  position: fixed;
+  left: 50%;
+  bottom: calc(84px + env(safe-area-inset-bottom));
+  transform: translateX(-50%) translateY(20px);
+  padding: 10px 16px;
+  background: var(--yazi);
+  color: var(--arka);
+  border-radius: 10px;
+  font-size: 0.9rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s, transform 0.2s;
+}
+.bildirim.goster { opacity: 1; transform: translateX(-50%) translateY(0); }

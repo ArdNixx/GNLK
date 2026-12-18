@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Günlüğüm</title>
+
+  <!-- Uygulama olarak kurulabilmesi için gereken bilgiler -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#4f46e5">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Günlüğüm">
+
+  <!-- Güvenlik: sayfa sadece kendi dosyalarını yükleyebilir, dışarıdan kod çalıştırılamaz -->
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'">
+
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="ust-bar">
+    <h1>Günlüğüm</h1>
+    <span id="tarih" class="tarih"></span>
+  </header>
+
+  <main>
+    <!-- ============ NOTLAR ============ -->
+    <section id="bolum-notlar" class="bolum aktif">
+      <div class="arac-satiri">
+        <input id="not-ara" type="search" placeholder="Notlarda ara…" aria-label="Notlarda ara">
+        <button id="not-yeni" class="buton ana">+ Yeni not</button>
+      </div>
+
+      <form id="not-form" class="kart gizli" autocomplete="off">
+        <input id="not-baslik" type="text" placeholder="Başlık" maxlength="200">
+        <textarea id="not-icerik" rows="8" placeholder="Notunu yaz…"></textarea>
+        <div class="buton-satiri">
+          <button type="button" id="not-sil" class="buton tehlike gizli">Sil</button>
+          <span class="bosluk"></span>
+          <button type="button" id="not-iptal" class="buton">Vazgeç</button>
+          <button type="submit" class="buton ana">Kaydet</button>
+        </div>
+      </form>
+
+      <ul id="not-listesi" class="liste"></ul>
+      <p id="not-bos" class="bos-mesaj">Henüz not yok. “+ Yeni not” ile başla.</p>
+    </section>
+
+    <!-- ============ YAPILACAKLAR ============ -->
+    <section id="bolum-gorevler" class="bolum">
+      <form id="gorev-form" class="arac-satiri" autocomplete="off">
+        <input id="gorev-metin" type="text" placeholder="Yeni iş ekle…" maxlength="300" aria-label="Yeni iş">
+        <button type="submit" class="buton ana">Ekle</button>
+      </form>
+
+      <div class="filtreler" role="tablist">
+        <button class="filtre secili" data-filtre="hepsi">Hepsi</button>
+        <button class="filtre" data-filtre="aktif">Yapılacak</button>
+        <button class="filtre" data-filtre="bitti">Bitenler</button>
+        <span class="bosluk"></span>
+        <button id="gorev-temizle" class="buton kucuk">Bitenleri temizle</button>
+      </div>
+
+      <ul id="gorev-listesi" class="liste"></ul>
+      <p id="gorev-bos" class="bos-mesaj">Liste boş.</p>
+    </section>
+
+    <!-- ============ AYARLAR ============ -->
+    <section id="bolum-ayarlar" class="bolum">
+      <div class="kart">
+        <h2>Yedekleme</h2>
+        <p>Verilerin sadece bu cihazda saklanıyor. Ara sıra yedek almayı unutma.</p>
+        <div class="buton-satiri">
+          <button id="yedek-al" class="buton ana">Yedek al (indir)</button>
+          <label class="buton">
+            Yedekten geri yükle
+            <input id="yedek-yukle" type="file" accept="application/json,.json" hidden>
+          </label>
+        </div>
+      </div>
+
+      <div class="kart">
+        <h2>Tehlikeli bölge</h2>
+        <p>Bu cihazdaki tüm notları ve işleri siler.</p>
+        <button id="hepsini-sil" class="buton tehlike">Tüm verileri sil</button>
+      </div>
+
+      <p class="surum">Sürüm <span id="surum"></span></p>
+    </section>
+  </main>
+
+  <!-- Alt menü (telefonda başparmakla kolay erişim) -->
+  <nav class="alt-menu">
+    <button class="sekme secili" data-bolum="notlar"><span>📝</span>Notlar</button>
+    <button class="sekme" data-bolum="gorevler"><span>✅</span>İşler</button>
+    <button class="sekme" data-bolum="ayarlar"><span>⚙️</span>Ayarlar</button>
+  </nav>
+
+  <div id="bildirim" class="bildirim" role="status" aria-live="polite"></div>
+
+  <script src="js/depo.js"></script>
+  <script src="js/notlar.js"></script>
+  <script src="js/gorevler.js"></script>
+  <script src="js/ayarlar.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
