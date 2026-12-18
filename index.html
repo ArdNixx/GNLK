@@ -127,6 +127,11 @@
           <strong>Yazı Tura</strong>
           <small>Her atış yarı yarıya</small>
         </button>
+        <button class="oyun-kart" data-oyun="hafiza">
+          <span class="oyun-kart-simge">🃏</span>
+          <strong>Hafıza Kartları</strong>
+          <small>Eş kartları bul</small>
+        </button>
       </div>
 
       <!-- ---------- XOX ---------- -->
@@ -174,6 +179,36 @@
           <div class="para-golge"></div>
         </div>
         <p id="yt-durum" class="xox-durum yt-durum ipucu" aria-live="polite">Atmak için paraya dokun</p>
+      </div>
+
+      <!-- ---------- HAFIZA KARTLARI ---------- -->
+      <div id="oyun-hafiza" class="oyun gizli">
+        <div class="filtreler xox-modlar">
+          <button class="filtre hafiza-mod" data-mod="kolay">🙂 Kolay</button>
+          <button class="filtre hafiza-mod" data-mod="orta">🤔 Orta</button>
+          <button class="filtre hafiza-mod" data-mod="zor">🧠 Zor</button>
+        </div>
+
+        <div class="hafiza-bilgi kart">
+          <div><small>Hamle</small><strong id="hafiza-hamle">0</strong></div>
+          <div><small>Süre</small><strong id="hafiza-sure">0:00</strong></div>
+          <div><small>En az hamle</small><strong id="hafiza-en-az">—</strong></div>
+          <div><small>En iyi süre</small><strong id="hafiza-en-hizli">—</strong></div>
+        </div>
+
+        <p id="hafiza-durum" class="xox-durum hafiza-durum ipucu" aria-live="polite"></p>
+        <!-- Kartlar js/hafiza.js tarafından oluşturulur -->
+        <div id="hafiza-tahta" class="hafiza-tahta"></div>
+
+        <div class="buton-satiri xox-alt">
+          <button id="hafiza-sifirla" class="buton kucuk">Rekoru sil</button>
+          <label class="ses-kontrol" title="Ses seviyesi">
+            <span class="ses-simge" aria-hidden="true">🔉</span>
+            <input type="range" class="ses-cubugu" min="0" max="100" step="5" aria-label="Ses seviyesi">
+          </label>
+          <span class="bosluk"></span>
+          <button id="hafiza-yeni" class="buton ana">Yeni oyun</button>
+        </div>
       </div>
     </section>
 
@@ -244,6 +279,7 @@
   <script src="js/ses.js"></script>
   <script src="js/xox.js"></script>
   <script src="js/yazitura.js"></script>
+  <script src="js/hafiza.js"></script>
   <script src="js/oyunlar.js"></script>
   <script src="js/ayarlar.js"></script>
   <script src="js/app.js"></script>

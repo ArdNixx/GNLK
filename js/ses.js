@@ -26,10 +26,10 @@ const Ses = {
     this.simgeleriGuncelle();
 
     // Uygulamadaki her düğmeye hafif bir tıklama sesi
-    // (XOX kareleri ve para kendi seslerini çaldığı için hariç)
+    // (XOX kareleri, para ve hafıza kartları kendi seslerini çaldığı için hariç)
     document.addEventListener("click", (e) => {
       const hedef = e.target.closest("button, input[type=checkbox]");
-      if (hedef && !hedef.disabled && !hedef.matches(".xox-kare, .para")) this.tik();
+      if (hedef && !hedef.disabled && !hedef.matches(".xox-kare, .para, .hafiza-kart")) this.tik();
     });
   },
 
@@ -107,6 +107,22 @@ const Ses = {
     this.nota(1568, 0, 0.35, 0.04, "sine");
     this.nota(2350, 0, 0.25, 0.02, "sine");
     this.nota(300, 0, 0.06, 0.05, "triangle", 200);
+  },
+
+  // Hafıza Kartları: kart çevrilince yumuşak, hızla alçalan kısa bir ses
+  kartCevir() {
+    this.nota(900, 0, 0.07, 0.03, "triangle", 450);
+  },
+
+  // İki kart eşleşti: kısa, parlak, yükselen iki nota
+  eslesme() {
+    this.nota(784, 0.05, 0.1, 0.05, "sine");
+    this.nota(1175, 0.13, 0.18, 0.05, "sine");
+  },
+
+  // Eşleşmedi: kısık, hafifçe alçalan tek nota
+  eslesmedi() {
+    this.nota(330, 0.08, 0.16, 0.04, "triangle", 280);
   },
 
   // Hamle: kısa, yumuşak bir "tık". X biraz tiz, O biraz pes.

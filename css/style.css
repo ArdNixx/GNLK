@@ -365,6 +365,100 @@ select {
   .para { transition-duration: 0.3s !important; }
 }
 
+/* ---------- Hafıza Kartları ---------- */
+.hafiza-bilgi {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  padding: 10px 8px;
+  text-align: center;
+}
+.hafiza-bilgi div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hafiza-bilgi small { color: var(--soluk); font-size: 0.72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hafiza-bilgi strong { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.hafiza-durum.ipucu { font-weight: 500; color: var(--soluk); }
+
+.hafiza-tahta {
+  display: grid;
+  grid-template-columns: repeat(var(--sutun, 4), minmax(0, 1fr));
+  gap: 8px;
+  width: min(100%, 360px);
+  margin: 0 auto;
+}
+.hafiza-tahta.buyuk { gap: 6px; width: min(100%, 400px); }
+/* Kart: dış düğme (zıplama efekti) > iç kısım (döner) > iki yüz (arka / ön) */
+.hafiza-kart {
+  position: relative;
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  perspective: 600px;
+  container-type: inline-size; /* Emoji boyutu karta göre ayarlansın */
+}
+.hafiza-kart:disabled { cursor: default; }
+.hafiza-ic {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 0.35s ease-out;
+}
+.hafiza-kart.acik .hafiza-ic { transform: rotateY(180deg); }
+.hafiza-yuz {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--kose);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.hafiza-tahta.buyuk .hafiza-yuz { border-radius: 9px; }
+/* Arka yüz: uygulamanın ana rengi + ince çapraz çizgiler + ortada halka */
+.hafiza-arka {
+  transform: rotateY(0deg);
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.09) 0 6px, transparent 6px 12px),
+    linear-gradient(135deg, var(--ana), color-mix(in srgb, var(--ana) 65%, #000000));
+  box-shadow: var(--golge), inset 0 0 0 3px rgba(255, 255, 255, 0.18);
+}
+.hafiza-arka::after {
+  content: "";
+  width: 34%;
+  aspect-ratio: 1;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-radius: 50%;
+}
+.hafiza-kart:not(:disabled):hover .hafiza-arka { filter: brightness(1.1); }
+/* Ön yüz: resim (emoji) */
+.hafiza-on {
+  transform: rotateY(180deg);
+  background: var(--kart);
+  border: 1px solid var(--cizgi);
+  box-shadow: var(--golge);
+  font-size: 2rem;
+  font-size: 56cqi;
+  line-height: 1;
+}
+.hafiza-kart.eslesti .hafiza-on {
+  background: color-mix(in srgb, var(--ana) 14%, var(--kart));
+  border-color: var(--ana);
+  animation: hafiza-eslesti 0.4s ease-out 0.3s both;
+}
+@keyframes hafiza-eslesti {
+  0%   { transform: rotateY(180deg) scale(1); }
+  45%  { transform: rotateY(180deg) scale(1.12); }
+  100% { transform: rotateY(180deg) scale(1); }
+}
+.efekt-kazan .hafiza-kart { animation: kare-zipla 0.55s ease-in-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .hafiza-ic { transition-duration: 0.01s; }
+  .hafiza-kart.eslesti .hafiza-on, .efekt-kazan .hafiza-kart { animation: none !important; }
+}
+
 /* ---------- Oyun menüsü ---------- */
 .oyun-menu { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
 .oyun-kart {
