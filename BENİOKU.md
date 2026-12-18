@@ -37,7 +37,7 @@ Chrome/Edge'de adres çubuğundaki "Uygulamayı yükle" simgesiyle masaüstü uy
 | `js/notlar.js` | Not ekleme, düzenleme, silme, arama |
 | `js/gorevler.js` | Yapılacaklar listesi |
 | `js/projeler.js` | Proje takibi (durum, adımlar, ilerleme çubuğu) |
-| `js/xox.js` | XOX oyunu (kolay / zor / yenilmez / iki kişi) |
+| `js/xox.js` | XOX oyunu (kolay / orta / zor / iki kişi) |
 | `js/ayarlar.js` | Yedek alma, yedekten yükleme (birleştir / değiştir) |
 | `js/app.js` | Uygulamayı başlatır, sekmeler arası geçiş |
 | `manifest.json` | Uygulamanın adı, simgesi, renkleri (kurulum için) |

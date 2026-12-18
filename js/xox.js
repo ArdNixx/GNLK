@@ -2,9 +2,11 @@
    xox.js — XOX (Tic-Tac-Toe) oyunu.
    Modlar:
      "iki"   → Aynı cihazda iki kişi
-     "kolay"    → Bilgisayar rastgele oynar
-     "zor"      → Bilgisayar çoğunlukla en iyi hamleyi yapar ama bazen hata yapar
-     "yenilmez" → Bilgisayar hiç kaybetmez (minimax algoritması)
+     "kolay" → Bilgisayar ortalama 3 oyunda 1 kaybeder
+     "orta"  → Bilgisayar ortalama 7 oyunda 1 kaybeder
+     "zor"   → Bilgisayar ortalama 15 oyunda 1 kaybeder
+   Bilgisayar en iyi hamleyi minimax algoritmasıyla bulur, ama insan gibi
+   ara sıra hata yapar (ayarlar aşağıda ZORLUK içinde).
    Skorlar her mod için ayrı ayrı cihazda saklanır.
    ============================================================ */
 
@@ -27,6 +29,8 @@ const XOX = {
 
   baslat() {
     this.mod = Depo.oku("xox.mod", "kolay");
+    // Kaldırılan "yenilmez" modu seçiliyse en yakını olan "zor"a geç
+    if (!["kolay", "orta", "zor", "iki"].includes(this.mod)) this.mod = "zor";
     this.skorYukle();
 
     this.el = {
@@ -133,31 +137,81 @@ const XOX = {
     return null;
   },
 
-  // "Zor" modda bilgisayarın her hamlede hata yapma ihtimali (0.15 = %15).
-  // Oyunu zorlaştırmak için küçült, kolaylaştırmak için büyüt.
-  // Simülasyon sonuçları (iyi oynayan / orta oynayan kişinin kazanma oranı):
-  //   0.25 → %62 / %51    0.15 → %48 / %37    0.10 → %33 / %20
-  ZOR_HATA_ORANI: 0.15,
+  /* ---------- Zorluk seviyeleri ----------
+     Bilgisayar insan gibi hata yapar; her hamlede şu ihtimallerle:
+       kazanmayiKacirma  : Kazanacağı hamleyi görmez
+       engellemeyiUnutma : Senin kazanmak üzere olduğunu fark etmez
+       stratejiHatasi    : En iyi hamle yerine "akla yatkın" ama zayıf bir hamle yapar
+                           (merkez, köşe, kendi ikilisini kurmak gibi — rastgele değil)
+     Hedef: bilgisayarın ortalama kaç oyunda bir kaybettiği.
+     40.000'er oyunluk simülasyonla ayarlandı (iyi oynayan ve orta oynayan
+     iki farklı oyuncu modeline karşı sonuçlar neredeyse aynı çıktı):
+       kolay → 3 oyunda 1     orta → 7 oyunda 1     zor → 15 oyunda 1
+     Bir seviyeyi kolaylaştırmak için sayıları büyüt, zorlaştırmak için küçült. */
+  ZORLUK: {
+    kolay: { kazanmayiKacirma: 0.07, engellemeyiUnutma: 0.11, stratejiHatasi: 0.14 },
+    orta: { kazanmayiKacirma: 0.02, engellemeyiUnutma: 0.045, stratejiHatasi: 0.055 },
+    zor: { kazanmayiKacirma: 0.004, engellemeyiUnutma: 0.018, stratejiHatasi: 0.028 },
+  },
 
   bilgisayarSecimi() {
-    const bos = this.tahta.map((v, i) => (v ? null : i)).filter((i) => i !== null);
-    const rastgele = (liste) => liste[Math.floor(Math.random() * liste.length)];
+    const z = this.ZORLUK[this.mod] || this.ZORLUK.orta;
+    const bos = this.bosKareler();
+    const sans = (oran) => Math.random() < oran;
 
-    if (this.mod === "kolay") return rastgele(bos);
+    // 1) Kazanabiliyorsa kazanır (genelde)
+    const kazandiran = this.tehditler("O");
+    if (kazandiran.length && !sans(z.kazanmayiKacirma)) return kazandiran[0];
 
-    const enIyiler = this.enIyiHamleler(bos);
-
-    if (this.mod === "zor") {
-      // Kazanabileceği hamleyi asla kaçırmaz...
-      const kazandiran = bos.find((i) => this.denemeSonucu(i, "O") === "O");
-      if (kazandiran !== undefined) return kazandiran;
-      // ...ama bazen en iyi olmayan bir hamle yapar (ör. seni engellemeyi unutur)
-      const digerleri = bos.filter((i) => !enIyiler.includes(i));
-      if (digerleri.length && Math.random() < this.ZOR_HATA_ORANI) return rastgele(digerleri);
+    // 2) Sen kazanmak üzereysen engeller (genelde)
+    const tehlike = this.tehditler("X");
+    if (tehlike.length) {
+      const engel = tehlike.filter((i) => !kazandiran.includes(i));
+      if (engel.length && !sans(z.engellemeyiUnutma)) return engel[0];
+      return this.makulHamle([...tehlike, ...kazandiran]); // Fark etmedi
     }
+    if (kazandiran.length) return this.makulHamle(kazandiran); // Kazanmayı görmedi
+
+    // 3) Normal hamle: çoğunlukla en iyisi, bazen akla yatkın ama zayıf bir hamle
+    const enIyiler = this.enIyiHamleler(bos);
+    if (sans(z.stratejiHatasi) && enIyiler.length < bos.length) return this.makulHamle(enIyiler);
 
     // Eşit iyi hamleler arasından rastgele seç ki her oyun aynı olmasın
-    return rastgele(enIyiler);
+    return enIyiler[Math.floor(Math.random() * enIyiler.length)];
+  },
+
+  bosKareler() {
+    return this.tahta.map((v, i) => (v ? null : i)).filter((i) => i !== null);
+  },
+
+  // "isaret" tek hamlede kazanabiliyorsa, kazandıran kareleri döner
+  tehditler(isaret) {
+    return this.bosKareler().filter((i) => this.denemeSonucu(i, isaret) === isaret);
+  },
+
+  // İnsanın aklına gelecek bir hamle: merkez > köşeler > kenarlar,
+  // kendi ikilisini kurmayı da sever. "haric"teki kareleri seçmez.
+  makulHamle(haric) {
+    const AGIRLIK = [2, 1, 2, 1, 3, 1, 2, 1, 2];
+    let adaylar = this.bosKareler().filter((i) => !haric.includes(i));
+    if (!adaylar.length) adaylar = this.bosKareler();
+
+    const puanlar = adaylar.map((i) => {
+      this.tahta[i] = "O";
+      const ikili = this.CIZGILER.filter(
+        (c) => c.includes(i) && c.filter((j) => this.tahta[j] === "O").length === 2 && c.every((j) => this.tahta[j] !== "X")
+      ).length;
+      this.tahta[i] = null;
+      return AGIRLIK[i] + ikili * 1.5;
+    });
+
+    // Puanı yüksek olan daha sık seçilir ama her zaman değil
+    let r = Math.random() * puanlar.reduce((a, b) => a + b, 0);
+    for (let k = 0; k < adaylar.length; k++) {
+      r -= puanlar[k];
+      if (r <= 0) return adaylar[k];
+    }
+    return adaylar[adaylar.length - 1];
   },
 
   // i karesine "isaret" konursa oyun biter mi? Kazananı döner.
