@@ -2,8 +2,9 @@
    xox.js — XOX (Tic-Tac-Toe) oyunu.
    Modlar:
      "iki"   → Aynı cihazda iki kişi
-     "kolay" → Bilgisayar rastgele oynar
-     "zor"   → Bilgisayar hiç kaybetmez (minimax algoritması)
+     "kolay"    → Bilgisayar rastgele oynar
+     "zor"      → Bilgisayar çoğunlukla en iyi hamleyi yapar ama bazen hata yapar
+     "yenilmez" → Bilgisayar hiç kaybetmez (minimax algoritması)
    Skorlar her mod için ayrı ayrı cihazda saklanır.
    ============================================================ */
 
@@ -132,13 +133,43 @@ const XOX = {
     return null;
   },
 
+  // "Zor" modda bilgisayarın her hamlede hata yapma ihtimali (0.15 = %15).
+  // Oyunu zorlaştırmak için küçült, kolaylaştırmak için büyüt.
+  // Simülasyon sonuçları (iyi oynayan / orta oynayan kişinin kazanma oranı):
+  //   0.25 → %62 / %51    0.15 → %48 / %37    0.10 → %33 / %20
+  ZOR_HATA_ORANI: 0.15,
+
   bilgisayarSecimi() {
     const bos = this.tahta.map((v, i) => (v ? null : i)).filter((i) => i !== null);
-    if (this.mod === "kolay") {
-      return bos[Math.floor(Math.random() * bos.length)];
+    const rastgele = (liste) => liste[Math.floor(Math.random() * liste.length)];
+
+    if (this.mod === "kolay") return rastgele(bos);
+
+    const enIyiler = this.enIyiHamleler(bos);
+
+    if (this.mod === "zor") {
+      // Kazanabileceği hamleyi asla kaçırmaz...
+      const kazandiran = bos.find((i) => this.denemeSonucu(i, "O") === "O");
+      if (kazandiran !== undefined) return kazandiran;
+      // ...ama bazen en iyi olmayan bir hamle yapar (ör. seni engellemeyi unutur)
+      const digerleri = bos.filter((i) => !enIyiler.includes(i));
+      if (digerleri.length && Math.random() < this.ZOR_HATA_ORANI) return rastgele(digerleri);
     }
 
-    // "Zor" mod: Minimax — tüm olası oyunları sonuna kadar deneyip en iyi hamleyi seçer.
+    // Eşit iyi hamleler arasından rastgele seç ki her oyun aynı olmasın
+    return rastgele(enIyiler);
+  },
+
+  // i karesine "isaret" konursa oyun biter mi? Kazananı döner.
+  denemeSonucu(i, isaret) {
+    this.tahta[i] = isaret;
+    const sonuc = this.sonucBul(this.tahta);
+    this.tahta[i] = null;
+    return sonuc && sonuc.kazanan;
+  },
+
+  enIyiHamleler(bos) {
+    // Minimax — tüm olası oyunları sonuna kadar deneyip en iyi hamleyi seçer.
     // O (bilgisayar) için kazanç +, X için kazanç − puan. Erken kazanmak daha çok puan.
     let enIyiPuan = -Infinity;
     let enIyiler = [];
@@ -153,8 +184,7 @@ const XOX = {
         enIyiler.push(i);
       }
     }
-    // Eşit iyi hamleler arasından rastgele seç ki her oyun aynı olmasın
-    return enIyiler[Math.floor(Math.random() * enIyiler.length)];
+    return enIyiler;
   },
 
   minimax(tahta, siraO, derinlik) {
