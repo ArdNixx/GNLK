@@ -132,7 +132,10 @@
 
       <div class="buton-satiri xox-alt">
         <button id="xox-sifirla" class="buton kucuk">Skoru sıfırla</button>
-        <button id="xox-ses" class="buton kucuk" aria-label="Sesi aç / kapat">🔊 Ses</button>
+        <label class="ses-kontrol" title="Ses seviyesi">
+          <span class="ses-simge" aria-hidden="true">🔉</span>
+          <input type="range" class="ses-cubugu" min="0" max="100" step="5" aria-label="Ses seviyesi">
+        </label>
         <span class="bosluk"></span>
         <button id="xox-yeni" class="buton ana">Yeni oyun</button>
       </div>
@@ -146,6 +149,15 @@
         <div id="renk-secenekleri" class="renk-secenekleri"></div>
         <p class="yazi-baslik">Yazı tipi</p>
         <div id="yazi-secenekleri" class="yazi-secenekleri"></div>
+      </div>
+
+      <div class="kart">
+        <h2>Ses</h2>
+        <p>Düğme tıklamaları ve oyun sesleri. En sola çekersen tamamen kapanır.</p>
+        <label class="ses-kontrol genis">
+          <span class="ses-simge" aria-hidden="true">🔉</span>
+          <input type="range" class="ses-cubugu" min="0" max="100" step="5" aria-label="Ses seviyesi">
+        </label>
       </div>
 
       <div class="kart">

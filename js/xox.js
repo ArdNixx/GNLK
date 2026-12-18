@@ -60,18 +60,6 @@ const XOX = {
       })
     );
     document.getElementById("xox-yeni").addEventListener("click", () => this.yeniOyun());
-
-    // Ses aç/kapa (tercih cihazda hatırlanır)
-    this.sesAcik = Depo.oku("xox.ses", true);
-    const sesDugme = document.getElementById("xox-ses");
-    const sesYaz = () => (sesDugme.textContent = this.sesAcik ? "🔊 Ses" : "🔇 Ses");
-    sesYaz();
-    sesDugme.addEventListener("click", () => {
-      this.sesAcik = !this.sesAcik;
-      Depo.yaz("xox.ses", this.sesAcik);
-      sesYaz();
-      if (this.sesAcik) Ses.hamle("X"); // Açınca örnek bir ses
-    });
     document.getElementById("xox-sifirla").addEventListener("click", () => {
       if (!confirm("Skorlar sıfırlansın mı?")) return;
       this.skor = { X: 0, O: 0, berabere: 0 };
@@ -93,7 +81,16 @@ const XOX = {
 
   oyunNo: 0,
 
+  // Karelerin sırayla yükselip inmesi (animasyonun kendisi css/style.css'te)
+  efekt(sinif) {
+    const t = this.el.tahta;
+    t.classList.remove("efekt-kazan", "efekt-kaybet");
+    void t.offsetWidth; // Aynı efekt art arda gelirse yeniden başlasın
+    t.classList.add(sinif);
+  },
+
   yeniOyun() {
+    this.el.tahta.classList.remove("efekt-kazan", "efekt-kaybet");
     this.oyunNo++;
     this.tahta = Array(9).fill(null);
     this.sira = "X";
@@ -125,10 +122,21 @@ const XOX = {
     this.tahta[i] = this.sira;
     const sonuc = this.sonucBul(this.tahta);
 
-    if (this.sesAcik) {
-      Ses.hamle(this.sira);
-      // Galibiyet melodisi: bilgisayara karşı sen kazanınca, iki kişilikte kim kazanırsa
-      if (sonuc && sonuc.kazanan && (sonuc.kazanan === "X" || !this.bilgisayarMi())) Ses.galibiyet();
+    Ses.hamle(this.sira);
+
+    if (sonuc) {
+      // Sonuç sesi ve tahta efekti:
+      // bilgisayara karşı X kazanırsa galibiyet, O kazanırsa mağlubiyet;
+      // iki kişilikte kim kazanırsa galibiyet.
+      if (!sonuc.kazanan) {
+        Ses.beraberlik();
+      } else if (sonuc.kazanan === "X" || !this.bilgisayarMi()) {
+        Ses.galibiyet();
+        this.efekt("efekt-kazan");
+      } else {
+        Ses.maglubiyet();
+        this.efekt("efekt-kaybet");
+      }
     }
 
     if (sonuc) {

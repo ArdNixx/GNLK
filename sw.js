@@ -5,7 +5,7 @@
    yoksa telefonda eski sürüm görünmeye devam eder.
    ============================================================ */
 
-const ONBELLEK = "gunlugum-v9";
+const ONBELLEK = "gunlugum-v10";
 
 // Uygulamanın içindeki yazı tipleri (css/yazitipleri.css bunları kullanır)
 const YAZI_TIPLERI = [

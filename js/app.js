@@ -6,7 +6,7 @@
    3) Aşağıdaki baslat listesine ekle
    ============================================================ */
 
-const SURUM = "0.7.0";
+const SURUM = "0.8.0";
 
 function bolumAc(ad) {
   document.querySelectorAll(".bolum").forEach((b) => b.classList.toggle("aktif", b.id === "bolum-" + ad));
@@ -42,6 +42,7 @@ document.addEventListener("DOMContentLoaded", () => {
     month: "long",
   });
 
+  Ses.baslat();
   Notlar.baslat();
   Gorevler.baslat();
   Projeler.baslat();

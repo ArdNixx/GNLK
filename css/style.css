@@ -306,6 +306,45 @@ select {
 .xox-kare.kazanan { background: color-mix(in srgb, var(--ana) 18%, var(--kart)); border-color: var(--ana); }
 .xox-alt { width: min(100%, 360px); margin: 16px auto 0; }
 
+/* Kazanma / kaybetme efekti: kareler köşeden köşeye dalga gibi sırayla yükselip iner.
+   Kazanınca sol üstten başlar ve zıplar; kaybedince sağ alttan başlar,
+   daha alçak ve yavaş hareket eder, kareler kısa süre kırmızımsı olur. */
+@keyframes kare-zipla {
+  0%   { transform: translateY(0); }
+  35%  { transform: translateY(-16px); }
+  65%  { transform: translateY(3px); }
+  100% { transform: translateY(0); }
+}
+@keyframes kare-cok {
+  0%   { transform: translateY(0); }
+  35%  { transform: translateY(-7px); }
+  55%  { transform: translateY(6px); background: color-mix(in srgb, #e11d48 16%, var(--kart)); }
+  100% { transform: translateY(0); }
+}
+.efekt-kazan .xox-kare  { animation: kare-zipla 0.55s ease-in-out both; }
+.efekt-kaybet .xox-kare { animation: kare-cok 0.8s ease-in-out both; }
+
+/* Sıra: kazanınca sol üstten, kaybedince sağ alttan */
+.efekt-kazan .xox-kare:nth-child(2), .efekt-kazan .xox-kare:nth-child(4) { animation-delay: 0.07s; }
+.efekt-kazan .xox-kare:nth-child(3), .efekt-kazan .xox-kare:nth-child(5), .efekt-kazan .xox-kare:nth-child(7) { animation-delay: 0.14s; }
+.efekt-kazan .xox-kare:nth-child(6), .efekt-kazan .xox-kare:nth-child(8) { animation-delay: 0.21s; }
+.efekt-kazan .xox-kare:nth-child(9) { animation-delay: 0.28s; }
+.efekt-kaybet .xox-kare:nth-child(8), .efekt-kaybet .xox-kare:nth-child(6) { animation-delay: 0.1s; }
+.efekt-kaybet .xox-kare:nth-child(7), .efekt-kaybet .xox-kare:nth-child(5), .efekt-kaybet .xox-kare:nth-child(3) { animation-delay: 0.2s; }
+.efekt-kaybet .xox-kare:nth-child(4), .efekt-kaybet .xox-kare:nth-child(2) { animation-delay: 0.3s; }
+.efekt-kaybet .xox-kare:nth-child(1) { animation-delay: 0.4s; }
+
+/* Cihazda "hareketi azalt" açıksa efekt yapılmaz */
+@media (prefers-reduced-motion: reduce) {
+  .efekt-kazan .xox-kare, .efekt-kaybet .xox-kare { animation: none; }
+}
+
+/* ---------- Ses seviyesi çubuğu ---------- */
+.ses-kontrol { display: flex; align-items: center; gap: 6px; }
+.ses-kontrol input { width: 90px; accent-color: var(--ana); cursor: pointer; }
+.ses-kontrol.genis input { flex: 1; width: auto; }
+.ses-simge { font-size: 1.1rem; width: 1.4em; text-align: center; }
+
 /* ---------- Ayarlar ---------- */
 .surum { text-align: center; color: var(--soluk); font-size: 0.8rem; }
 .kart p.yazi-baslik { margin-top: 16px; }
