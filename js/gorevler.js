@@ -1,7 +1,7 @@
 /* ============================================================
    gorevler.js — Yapılacaklar listesi.
    Bir görev şu şekilde saklanır:
-   { id, metin, bitti, olusturma }
+   { id, metin, bitti, olusturma, guncelleme }
    ============================================================ */
 
 const Gorevler = {
@@ -23,17 +23,21 @@ const Gorevler = {
       this.ekle();
     });
 
-    document.querySelectorAll(".filtre").forEach((dugme) =>
+    // Sadece bu bölümün filtre düğmeleri (diğer bölümlerde de .filtre var)
+    const filtreler = document.querySelectorAll("#bolum-gorevler .filtre");
+    filtreler.forEach((dugme) =>
       dugme.addEventListener("click", () => {
         this.filtre = dugme.dataset.filtre;
-        document.querySelectorAll(".filtre").forEach((d) => d.classList.toggle("secili", d === dugme));
+        filtreler.forEach((d) => d.classList.toggle("secili", d === dugme));
         this.ciz();
       })
     );
 
     document.getElementById("gorev-temizle").addEventListener("click", () => {
-      const bitenSayisi = this.liste.filter((g) => g.bitti).length;
-      if (!bitenSayisi) return bildir("Biten iş yok");
+      const bitenler = this.liste.filter((g) => g.bitti);
+      if (!bitenler.length) return bildir("Biten iş yok");
+      const bitenSayisi = bitenler.length;
+      Depo.silindiIsaretle(bitenler.map((g) => g.id));
       this.liste = this.liste.filter((g) => !g.bitti);
       this.kaydet();
       bildir(`${bitenSayisi} iş temizlendi`);
@@ -45,7 +49,8 @@ const Gorevler = {
   ekle() {
     const metin = this.el.metin.value.trim();
     if (!metin) return;
-    this.liste.unshift({ id: yeniId(), metin, bitti: false, olusturma: Date.now() });
+    const simdi = Date.now();
+    this.liste.unshift({ id: yeniId(), metin, bitti: false, olusturma: simdi, guncelleme: simdi });
     this.el.metin.value = "";
     this.kaydet();
   },
@@ -53,10 +58,12 @@ const Gorevler = {
   degistir(id) {
     const gorev = this.liste.find((g) => g.id === id);
     gorev.bitti = !gorev.bitti;
+    gorev.guncelleme = Date.now(); // Birleştirmede hangisinin daha yeni olduğunu bilmek için
     this.kaydet();
   },
 
   sil(id) {
+    Depo.silindiIsaretle([id]);
     this.liste = this.liste.filter((g) => g.id !== id);
     this.kaydet();
   },

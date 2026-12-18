@@ -73,6 +73,7 @@ const Notlar = {
 
   sil() {
     if (!this.duzenlenenId || !confirm("Bu not silinsin mi?")) return;
+    Depo.silindiIsaretle([this.duzenlenenId]);
     this.liste = this.liste.filter((n) => n.id !== this.duzenlenenId);
     Depo.yaz("notlar", this.liste);
     this.formuKapat();

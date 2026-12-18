@@ -143,10 +143,17 @@
         <p>Verilerin sadece bu cihazda saklanıyor. Ara sıra yedek almayı unutma.</p>
         <div class="buton-satiri">
           <button id="yedek-al" class="buton ana">Yedek al (indir)</button>
-          <label class="buton">
-            Yedekten geri yükle
-            <input id="yedek-yukle" type="file" accept="application/json,.json" hidden>
-          </label>
+        </div>
+      </div>
+
+      <div class="kart">
+        <h2>Yedekten yükle</h2>
+        <p><strong>Birleştir:</strong> Yedekteki yenilikler eklenir, bu cihazdakiler korunur. Diğer cihazdan veri aktarmak için bunu kullan.</p>
+        <p><strong>Değiştir:</strong> Bu cihazdaki her şey silinir, yerine yedektekiler gelir.</p>
+        <div class="buton-satiri">
+          <button id="yedek-birlestir" class="buton ana">Birleştir</button>
+          <button id="yedek-degistir" class="buton">Değiştir</button>
+          <input id="yedek-yukle" type="file" accept="application/json,.json" hidden>
         </div>
       </div>
 

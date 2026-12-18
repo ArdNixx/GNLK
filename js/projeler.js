@@ -110,6 +110,7 @@ const Projeler = {
   sil() {
     const proje = this.acik();
     if (!confirm(`"${proje.ad || "Adsız proje"}" silinsin mi?`)) return;
+    Depo.silindiIsaretle([proje.id]);
     this.liste = this.liste.filter((p) => p.id !== proje.id);
     this.kaydet();
     this.listeyeDon();

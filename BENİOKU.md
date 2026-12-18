@@ -35,7 +35,7 @@ Chrome/Edge'de adres çubuğundaki "Uygulamayı yükle" simgesiyle masaüstü uy
 | `js/gorevler.js` | Yapılacaklar listesi |
 | `js/projeler.js` | Proje takibi (durum, adımlar, ilerleme çubuğu) |
 | `js/xox.js` | XOX oyunu (kolay / zor / iki kişi) |
-| `js/ayarlar.js` | Yedek alma / geri yükleme |
+| `js/ayarlar.js` | Yedek alma, yedekten yükleme (birleştir / değiştir) |
 | `js/app.js` | Uygulamayı başlatır, sekmeler arası geçiş |
 | `manifest.json` | Uygulamanın adı, simgesi, renkleri (kurulum için) |
 | `sw.js` | İnternetsiz çalışmayı sağlar (dosyaları cihazda önbelleğe alır) |
@@ -65,4 +65,6 @@ Chrome/Edge'de adres çubuğundaki "Uygulamayı yükle" simgesiyle masaüstü uy
   - [x] XOX oyunu
   - [x] Proje takibi
 - [–] **Aşama 4:** Senkronizasyon yapılmayacak. Veriler hiçbir sunucuya gitmez;
-  PC ↔ telefon arasında **Ayarlar → Yedek al / Yedekten geri yükle** ile elle aktarılır.
+  PC ↔ telefon arasında **Ayarlar → Yedek al** ve diğer cihazda **Yedekten yükle → Birleştir** ile elle aktarılır.
+  Birleştir hiçbir şeyi sebepsiz silmez: yeniler eklenir, iki tarafta da olanın en son düzenlenen hali kalır,
+  bir cihazda silinen diğerinde de silinir.

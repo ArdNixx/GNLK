@@ -5,7 +5,7 @@
    yoksa telefonda eski sürüm görünmeye devam eder.
    ============================================================ */
 
-const ONBELLEK = "gunlugum-v5";
+const ONBELLEK = "gunlugum-v6";
 const DOSYALAR = [
   "./",
   "index.html",

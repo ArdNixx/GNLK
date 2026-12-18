@@ -36,6 +36,16 @@ const Depo = {
   temizle() {
     Object.keys(this.hepsi()).forEach((k) => localStorage.removeItem(this.ONEK + k));
   },
+
+  // Silinen not/iş/projelerin kimliğini ve silinme zamanını hatırlar.
+  // Böylece yedekleri birleştirirken, bir cihazda silinen şey
+  // diğer cihazın yedeğinden geri gelmez.
+  silindiIsaretle(idler) {
+    const silinenler = this.oku("silinenler", {});
+    const simdi = Date.now();
+    idler.forEach((id) => (silinenler[id] = simdi));
+    this.yaz("silinenler", silinenler);
+  },
 };
 
 // Benzersiz kimlik üretir (her not/görev için)
