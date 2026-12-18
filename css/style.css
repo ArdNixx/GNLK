@@ -411,9 +411,9 @@ select {
 #oyun-yazitura {
   display: flex;
   flex-direction: column;
-  min-height: calc(100dvh - 190px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  min-height: calc(100dvh - 230px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
 }
-#oyun-yazitura .para-sahne { flex: 1; justify-content: center; padding-top: 120px; padding-bottom: 0; }
+#oyun-yazitura .para-sahne { flex: 1; justify-content: center; padding-top: 110px; padding-bottom: 0; }
 .para {
   position: relative;
   display: block;
