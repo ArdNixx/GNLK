@@ -23,7 +23,14 @@ const Hafiza = {
     "⚽", "🎈", "🎁", "🎸", "🚀", "⛵",
   ],
 
-  KAPANMA_SURESI: 900, // Eşleşmeyen iki kart kaç ms açık kalsın
+  SES_GECIKMESI: 1000, // Eşleşti / eşleşmedi sesi, ikinci kart açıldıktan kaç ms sonra çalsın
+  KAPANMA_SURESI: 1600, // Eşleşmeyen iki kart kaç ms açık kalsın (ses çaldıktan sonra kapansın)
+
+  // Sesi biraz bekleyip çalar; bu arada yeni oyun başladıysa çalmaz
+  sonraCal(sesCal) {
+    const no = this.oyunNo;
+    setTimeout(() => no === this.oyunNo && sesCal(), this.SES_GECIKMESI);
+  },
 
   baslat() {
     this.el = {
@@ -137,9 +144,9 @@ const Hafiza = {
       this.kartCiz(a);
       this.kartCiz(b);
       if (this.kartlar.every((x) => x.durum === "eslesti")) this.oyunBitti(b);
-      else Ses.eslesme();
+      else this.sonraCal(() => Ses.eslesme());
     } else {
-      Ses.eslesmedi();
+      this.sonraCal(() => Ses.eslesmedi());
       this.kapatmaZamanlayici = setTimeout(() => this.yanlislariKapat(), this.KAPANMA_SURESI);
     }
     this.bilgiCiz();
@@ -188,7 +195,7 @@ const Hafiza = {
       });
       this.el.tahta.classList.add("efekt-kazan");
       Ses.galibiyet();
-    }, 350); // Son kartın dönüşü bitsin
+    }, this.SES_GECIKMESI); // Diğer eşleşme sesleri gibi 1 saniye sonra
   },
 
   sayacIlerlet() {
