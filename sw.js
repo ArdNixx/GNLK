@@ -5,7 +5,7 @@
    yoksa telefonda eski sürüm görünmeye devam eder.
    ============================================================ */
 
-const ONBELLEK = "gunlugum-v2";
+const ONBELLEK = "gunlugum-v3";
 const DOSYALAR = [
   "./",
   "index.html",
@@ -23,7 +23,8 @@ const DOSYALAR = [
 ];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(ONBELLEK).then((c) => c.addAll(DOSYALAR)));
+  // cache: "reload" → dosyaların en yeni halini doğrudan sunucudan al
+  e.waitUntil(caches.open(ONBELLEK).then((c) => c.addAll(DOSYALAR.map((d) => new Request(d, { cache: "reload" })))));
   self.skipWaiting();
 });
 
@@ -35,11 +36,13 @@ self.addEventListener("activate", (e) => {
   self.clients.claim();
 });
 
-// Önce internetten dene (güncel olsun), olmazsa önbellekten ver
+// Önce internetten dene (güncel olsun), olmazsa önbellekten ver.
+// cache: "no-cache" → tarayıcının kendi önbelleğine güvenme, her seferinde sunucuya
+// "değişti mi?" diye sor. (GitHub Pages dosyaları 10 dk önbellekte tutturuyor.)
 self.addEventListener("fetch", (e) => {
-  if (e.request.method !== "GET") return;
+  if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(
-    fetch(e.request)
+    fetch(new Request(e.request.url, { cache: "no-cache" }))
       .then((yanit) => {
         const kopya = yanit.clone();
         caches.open(ONBELLEK).then((c) => c.put(e.request, kopya));

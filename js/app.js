@@ -6,12 +6,32 @@
    3) Aşağıdaki baslat listesine ekle
    ============================================================ */
 
-const SURUM = "0.2.0";
+const SURUM = "0.2.1";
 
 function bolumAc(ad) {
   document.querySelectorAll(".bolum").forEach((b) => b.classList.toggle("aktif", b.id === "bolum-" + ad));
   document.querySelectorAll(".sekme").forEach((s) => s.classList.toggle("secili", s.dataset.bolum === ad));
   Depo.yaz("sonBolum", ad);
+}
+
+// Otomatik güncelleme:
+// - Uygulama her açıldığında / ön plana geldiğinde yeni sürüm var mı diye bakar.
+// - Yeni sürüm kurulunca sayfayı bir kez yeniler, böylece değişiklikler hemen görünür.
+async function guncellemeleriTakipEt() {
+  const kayit = await navigator.serviceWorker.register("sw.js");
+  const ilkKurulum = !navigator.serviceWorker.controller;
+
+  let yenilendi = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (ilkKurulum || yenilendi) return; // İlk kurulumda yenilemeye gerek yok
+    yenilendi = true;
+    bildir("Yeni sürüm yüklendi");
+    setTimeout(() => location.reload(), 400);
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") kayit.update().catch(() => {});
+  });
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -32,6 +52,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Çevrimdışı çalışma ve "uygulama olarak kurma" için service worker
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js");
+    guncellemeleriTakipEt();
   }
 });
