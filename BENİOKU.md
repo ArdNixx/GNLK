@@ -64,4 +64,5 @@ Chrome/Edge'de adres çubuğundaki "Uygulamayı yükle" simgesiyle masaüstü uy
 - [x] **Aşama 3:** Yeni bölümler
   - [x] XOX oyunu
   - [x] Proje takibi
-- [ ] **Aşama 4:** PC ↔ telefon senkronizasyonu (giriş sistemiyle)
+- [–] **Aşama 4:** Senkronizasyon yapılmayacak. Veriler hiçbir sunucuya gitmez;
+  PC ↔ telefon arasında **Ayarlar → Yedek al / Yedekten geri yükle** ile elle aktarılır.
