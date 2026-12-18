@@ -67,6 +67,30 @@
       <p id="gorev-bos" class="bos-mesaj">Liste boş.</p>
     </section>
 
+    <!-- ============ XOX ============ -->
+    <section id="bolum-xox" class="bolum">
+      <div class="filtreler xox-modlar">
+        <button class="filtre xox-mod" data-mod="kolay">🤖 Kolay</button>
+        <button class="filtre xox-mod" data-mod="zor">🧠 Zor</button>
+        <button class="filtre xox-mod" data-mod="iki">👥 İki kişi</button>
+      </div>
+
+      <div class="xox-skor kart">
+        <div><span class="xox-x">X</span> <span id="xox-etiket-x">Sen</span> <strong id="xox-skor-x">0</strong></div>
+        <div>Berabere <strong id="xox-skor-b">0</strong></div>
+        <div><span class="xox-o">O</span> <span id="xox-etiket-o">Bilgisayar</span> <strong id="xox-skor-o">0</strong></div>
+      </div>
+
+      <p id="xox-durum" class="xox-durum" aria-live="polite"></p>
+      <div id="xox-tahta" class="xox-tahta"></div>
+
+      <div class="buton-satiri xox-alt">
+        <button id="xox-sifirla" class="buton kucuk">Skoru sıfırla</button>
+        <span class="bosluk"></span>
+        <button id="xox-yeni" class="buton ana">Yeni oyun</button>
+      </div>
+    </section>
+
     <!-- ============ AYARLAR ============ -->
     <section id="bolum-ayarlar" class="bolum">
       <div class="kart">
@@ -83,7 +107,7 @@
 
       <div class="kart">
         <h2>Tehlikeli bölge</h2>
-        <p>Bu cihazdaki tüm notları ve işleri siler.</p>
+        <p>Bu cihazdaki tüm notları, işleri ve oyun skorlarını siler.</p>
         <button id="hepsini-sil" class="buton tehlike">Tüm verileri sil</button>
       </div>
 
@@ -95,6 +119,7 @@
   <nav class="alt-menu">
     <button class="sekme secili" data-bolum="notlar"><span>📝</span>Notlar</button>
     <button class="sekme" data-bolum="gorevler"><span>✅</span>İşler</button>
+    <button class="sekme" data-bolum="xox"><span>🎮</span>XOX</button>
     <button class="sekme" data-bolum="ayarlar"><span>⚙️</span>Ayarlar</button>
   </nav>
 
@@ -103,6 +128,7 @@
   <script src="js/depo.js"></script>
   <script src="js/notlar.js"></script>
   <script src="js/gorevler.js"></script>
+  <script src="js/xox.js"></script>
   <script src="js/ayarlar.js"></script>
   <script src="js/app.js"></script>
 </body>

@@ -33,6 +33,7 @@ Chrome/Edge'de adres çubuğundaki "Uygulamayı yükle" simgesiyle masaüstü uy
 | `js/depo.js` | Verileri cihaza kaydetme/okuma (tüm bölümler bunu kullanır) |
 | `js/notlar.js` | Not ekleme, düzenleme, silme, arama |
 | `js/gorevler.js` | Yapılacaklar listesi |
+| `js/xox.js` | XOX oyunu (kolay / zor / iki kişi) |
 | `js/ayarlar.js` | Yedek alma / geri yükleme |
 | `js/app.js` | Uygulamayı başlatır, sekmeler arası geçiş |
 | `manifest.json` | Uygulamanın adı, simgesi, renkleri (kurulum için) |
@@ -59,5 +60,7 @@ Chrome/Edge'de adres çubuğundaki "Uygulamayı yükle" simgesiyle masaüstü uy
 
 - [x] **Aşama 1:** Notlar + yapılacaklar + yedekleme (PC'de)
 - [x] **Aşama 2:** Telefona kurulum — yayında: https://ardnixx.github.io/GNLK/
-- [ ] **Aşama 3:** Proje takibi, XOX oyunu, diğer bölümler
+- [ ] **Aşama 3:** Yeni bölümler
+  - [x] XOX oyunu
+  - [ ] Proje takibi
 - [ ] **Aşama 4:** PC ↔ telefon senkronizasyonu (giriş sistemiyle)

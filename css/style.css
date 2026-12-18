@@ -185,6 +185,51 @@ textarea { resize: vertical; margin-top: 8px; }
 }
 .sil-dugme:hover { color: var(--tehlike); }
 
+/* ---------- XOX ---------- */
+.xox-modlar { justify-content: center; }
+.xox-skor {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  font-size: 0.85rem;
+  color: var(--soluk);
+}
+.xox-skor div { display: flex; align-items: center; gap: 6px; }
+.xox-skor strong { color: var(--yazi); font-size: 1.1rem; }
+.xox-x { color: var(--ana); font-weight: 700; }
+.xox-o { color: #e11d48; font-weight: 700; }
+
+.xox-durum { text-align: center; font-size: 1.1rem; font-weight: 600; margin: 8px 0 14px; min-height: 1.5em; }
+
+.xox-tahta {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  width: min(100%, 360px);
+  margin: 0 auto;
+}
+.xox-kare {
+  aspect-ratio: 1;
+  font: inherit;
+  font-size: clamp(2.5rem, 12vw, 3.5rem);
+  font-weight: 700;
+  background: var(--kart);
+  border: 1px solid var(--cizgi);
+  border-radius: var(--kose);
+  box-shadow: var(--golge);
+  cursor: pointer;
+  color: var(--yazi);
+  transition: transform 0.1s, background 0.2s;
+}
+.xox-kare:not(:disabled):hover { border-color: var(--ana); }
+.xox-kare:not(:disabled):active { transform: scale(0.95); }
+.xox-kare:disabled { cursor: default; }
+.xox-kare.x { color: var(--ana); }
+.xox-kare.o { color: #e11d48; }
+.xox-kare.kazanan { background: color-mix(in srgb, var(--ana) 18%, var(--kart)); border-color: var(--ana); }
+.xox-alt { width: min(100%, 360px); margin: 16px auto 0; }
+
 /* ---------- Ayarlar ---------- */
 .surum { text-align: center; color: var(--soluk); font-size: 0.8rem; }
 
