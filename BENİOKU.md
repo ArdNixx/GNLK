@@ -3,7 +3,14 @@
 Notlar ve yapılacaklar listesi olan, PC'de ve telefonda çalışan kişisel uygulama.
 HTML + CSS + JavaScript ile yazılmış bir **PWA**'dır (kurulabilir web uygulaması).
 
-## Nasıl açarım? (PC)
+## Nasıl açarım?
+
+**Her yerden:** https://ardnixx.github.io/GNLK/ (telefonda "Ana ekrana ekle" ile kurulur)
+
+**Değişiklikleri yayına almak:** kaydet → `git add -A` → `git commit -m "açıklama"` → `git push`.
+1–2 dakika içinde yayındaki uygulama güncellenir.
+
+### Yerelde denemek (PC, yayına almadan önce)
 
 Bu klasörde PowerShell açıp şunu çalıştır:
 
@@ -51,6 +58,6 @@ Chrome/Edge'de adres çubuğundaki "Uygulamayı yükle" simgesiyle masaüstü uy
 ## Yol haritası
 
 - [x] **Aşama 1:** Notlar + yapılacaklar + yedekleme (PC'de)
-- [ ] **Aşama 2:** Telefona kurulum (ücretsiz bir adrese, ör. GitHub Pages, yükleme)
+- [x] **Aşama 2:** Telefona kurulum — yayında: https://ardnixx.github.io/GNLK/
 - [ ] **Aşama 3:** Proje takibi, XOX oyunu, diğer bölümler
 - [ ] **Aşama 4:** PC ↔ telefon senkronizasyonu (giriş sistemiyle)
