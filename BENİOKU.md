@@ -1,6 +1,6 @@
 # Günlüğüm — Kişisel Uygulama
 
-Notlar ve yapılacaklar listesi olan, PC'de ve telefonda çalışan kişisel uygulama.
+Notlar, yapılacaklar, proje takibi ve küçük oyunlar içeren, PC'de ve telefonda çalışan kişisel uygulama.
 HTML + CSS + JavaScript ile yazılmış bir **PWA**'dır (kurulabilir web uygulaması).
 
 ## Nasıl açarım?
@@ -40,13 +40,38 @@ Chrome/Edge'de adres çubuğundaki "Uygulamayı yükle" simgesiyle masaüstü uy
 | `js/oyunlar.js` | Oyunlar sekmesindeki oyun menüsü (yeni oyun nasıl eklenir, içinde yazıyor) |
 | `js/xox.js` | XOX oyunu (kolay / orta / zor / iki kişi) |
 | `js/yazitura.js` | Yazı Tura (her atış bağımsız, tam %50) |
-| `js/ses.js` | Sesler: düğme tıklaması, XOX hamle/galibiyet/mağlubiyet/beraberlik, ses seviyesi (dosyasız, o anda üretilir) |
+| `js/hafiza.js` | Hafıza Kartları (kolay / orta / zor, rekorlar) |
+| `js/ses.js` | Sesler: düğme tıklaması, oyun sesleri, ses seviyesi (dosyasız, o anda üretilir) |
 | `js/ayarlar.js` | Yedek alma, yedekten yükleme (birleştir / değiştir) |
 | `js/app.js` | Uygulamayı başlatır, sekmeler arası geçiş |
 | `manifest.json` | Uygulamanın adı, simgesi, renkleri (kurulum için) |
 | `sw.js` | İnternetsiz çalışmayı sağlar (dosyaları cihazda önbelleğe alır) |
 | `icons/` | Uygulama simgeleri |
 | `baslat.ps1` | PC'de uygulamayı açan küçük yerel sunucu |
+
+## Oyunlar
+
+Oyunlar sekmesine basınca menü açılır. Bir oyundayken aynı sekmeye tekrar basarsan menüye dönersin.
+
+- **XOX:** Bilgisayara karşı (kolay / orta / zor) ya da iki kişi oynanır. Her modun skoru ayrı tutulur.
+- **Yazı Tura:** Paraya dokununca atılır.
+- **Hafıza Kartları:** Ters duran kartlardan ikisini açıp eşleri bulursun. İki kart açmak bir hamle sayılır.
+
+### Hafıza Kartları nasıl çalışıyor?
+
+| Zorluk | Tahta | Çift sayısı |
+|---|---|---|
+| Kolay | 4 × 3 | 6 |
+| Orta | 4 × 4 | 8 |
+| Zor | 6 × 6 | 18 |
+
+- Kart resimleri emojidir. Her oyunda 36 emoji arasından rastgele seçilir.
+- Süre ilk kartta başlar. Başka sekmeye geçince veya uygulama arka plana gidince durur.
+- En az hamle ve en iyi süre her zorluk için ayrı saklanır, yedek dosyasına da girer.
+- Eşleşme ve eşleşmeme sesi, ikinci kart açıldıktan 0,5 saniye sonra çalar.
+- Yanlış eşte iki kart titrer ve kapanır. Kartlar kapanana kadar (yaklaşık 1,25 saniye) başka kart açılamaz.
+- Bu süreler `js/hafiza.js` içindeki `SES_GECIKMESI`, `TITREME_SURESI` ve `DONUS_SURESI` değerleridir.
+  Son ikisini değiştirirsen `css/style.css` içindeki karşılıklarını da değiştir.
 
 ## Güvenlik önlemleri
 
@@ -60,8 +85,12 @@ Chrome/Edge'de adres çubuğundaki "Uygulamayı yükle" simgesiyle masaüstü uy
 ## Değişiklik yaparken
 
 - Bir dosyayı değiştirince tarayıcıda sayfayı yenile (F5). Görünmezse **Ctrl+F5**.
-- `sw.js` içindeki `ONBELLEK = "gunlugum-v1"` değerini her büyük değişiklikte artır (`v2`, `v3`…),
-  yoksa telefonda eski sürüm kalabilir.
+- Uygulama dosyalarını her değiştirdiğinde `sw.js` içindeki `ONBELLEK` sayısını (şu an `gunlugum-v19`) ve
+  `js/app.js` içindeki `SURUM` değerini artır, yoksa telefonda eski sürüm kalabilir.
+- Yeni bir `js` dosyası eklersen `sw.js` içindeki `DOSYALAR` listesine de yaz, yoksa internetsiz çalışmayabilir.
+- Gerçek verilerine dokunmadan denemek için sunucuyu başka portta aç:
+  `powershell -ExecutionPolicy Bypass -File .\baslat.ps1 -Port 8766`.
+  Tarayıcı her portun verisini ayrı saklar.
 
 ## Yol haritası
 
@@ -70,7 +99,28 @@ Chrome/Edge'de adres çubuğundaki "Uygulamayı yükle" simgesiyle masaüstü uy
 - [x] **Aşama 3:** Yeni bölümler
   - [x] XOX oyunu
   - [x] Proje takibi
+  - [x] Yazı Tura
+  - [x] Hafıza Kartları
 - [–] **Aşama 4:** Senkronizasyon yapılmayacak. Veriler hiçbir sunucuya gitmez;
   PC ↔ telefon arasında **Ayarlar → Yedek al** ve diğer cihazda **Yedekten yükle → Birleştir** ile elle aktarılır.
   Birleştir hiçbir şeyi sebepsiz silmez: yeniler eklenir, iki tarafta da olanın en son düzenlenen hali kalır,
   bir cihazda silinen diğerinde de silinir.
+
+## Sürüm geçmişi
+
+| Sürüm | Tarih | Değişiklik |
+|---|---|---|
+| 0.11.2 | 19 Aralık 2026 | Hafıza Kartları: sesler 0,5 saniyeye indi, yanlış eşte titreme ve kilit geldi |
+| 0.11.1 | 19 Aralık 2026 | Hafıza Kartları: eşleşme sesleri 1 saniye geciktirildi |
+| 0.11.0 | 19 Aralık 2026 | Hafıza Kartları eklendi |
+
+Daha eski değişiklikler için: `git log --oneline`
+
+## Oyun fikirleri
+
+Konuştuğumuz ama henüz yapılmayan oyunlar:
+
+- **Kısa sürer:** Zar At, Karar Çarkı, Sayı Tahmin, Taş Kâğıt Makas
+- **Orta:** Dört Taş (XOX'un zorluk seviyeleri uyarlanabilir), Mayın Tarlası, Kelime Tahmin, Adam Asmaca, Refleks Testi
+- **Uzun sürer:** Sudoku, 15 bulmacası
+- **Günün Bulmacası:** Her gün tarihe göre yeni bir bulmaca gelir, üst üste oynanan günler sayılır
