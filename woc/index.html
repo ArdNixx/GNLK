@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>War of Countries</title>
+  <meta name="description" content="Kareli defterde iki kişilik ülke savaşı">
+  <meta name="theme-color" content="#6b2815">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+
+  <!-- Güvenlik: sadece kendi dosyaları çalışır; bağlantı sadece mesaj aktarıcılarına (js/online.js) -->
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self' wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 wss://test.mosquitto.org:8081; object-src 'none'; base-uri 'none'">
+
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="ust-bar">
+    <h1>War of Countries</h1>
+    <button id="cik" class="buton kucuk gizli">Ana sayfa</button>
+  </header>
+
+  <main>
+    <!-- Giriş -->
+    <section id="giris" class="kart giris gizli">
+      <h2>Kareli defterde ülke savaşı</h2>
+      <p>Oda kur, linki arkadaşına gönder. Hesap açmak gerekmez.</p>
+      <button id="oda-kur" class="buton ana">Online oda kur</button>
+      <button id="son-oda" class="buton gizli">Son odaya dön</button>
+      <button id="yerel" class="buton">Aynı cihazda iki kişi oyna</button>
+    </section>
+
+    <!-- Oda kuruldu, arkadaş bekleniyor / odaya bağlanılıyor / oda dolu -->
+    <section id="bekleme" class="kart giris gizli">
+      <h2 id="bekleme-baslik"></h2>
+      <p id="bekleme-yazi"></p>
+      <div id="paylas-kutu" class="gizli">
+        <input id="oda-link" class="oda-link" type="text" readonly aria-label="Oda linki">
+        <button id="paylas" class="buton ana">Linki gönder</button>
+        <button id="kopyala" class="buton">Linki kopyala</button>
+      </div>
+      <button id="yerine-gec" class="buton ana gizli">Buradan devam et</button>
+    </section>
+
+    <!-- Oyun -->
+    <section id="oyun" class="gizli">
+      <div id="baglanti" class="baglanti gizli" aria-live="polite">
+        <span id="nokta" class="nokta"></span><strong id="kimim"></strong><span id="baglanti-yazi"></span>
+      </div>
+    <div id="woc-govde">
+      <div class="woc-skor">
+        <div class="woc-mavi">Mavi <strong id="woc-skor-1">100</strong></div>
+        <div class="woc-cubuk" aria-hidden="true"><div id="woc-cubuk-1"></div></div>
+        <div class="woc-kirmizi"><strong id="woc-skor-2">100</strong> Kırmızı</div>
+      </div>
+
+      <!-- Taktik modu: iki oyuncunun kalan sayfaları -->
+      <div id="woc-eller" class="woc-eller gizli"></div>
+
+      <!-- Başta iki zar, sonra kitaptan açılan iki sayfa -->
+      <div class="woc-panel">
+        <div class="woc-kitap">
+          <span id="woc-sayfa-1" class="woc-sayfa">?</span>
+          <span id="woc-sayfa-2" class="woc-sayfa">?</span>
+        </div>
+        <div class="woc-yazi" aria-live="polite">
+          <strong id="woc-durum"></strong>
+          <small id="woc-hesap"></small>
+        </div>
+      </div>
+
+      <!-- Tahta js/oyun.js tarafından çizilir -->
+      <div id="woc-tahta-kutu" class="woc-tahta-kutu">
+        <div id="woc-sahne" class="woc-sahne">
+          <canvas id="woc-tahta" class="woc-tahta" role="img" aria-label="War of Countries haritası"></canvas>
+          <!-- Oyun başında kâğıdın ortasında duran zar -->
+          <button id="woc-zar" class="woc-zar gizli" aria-label="Zarı at">
+            <span class="zar-golge"></span>
+            <span class="zar-zipla"><span class="zar-egim"><span id="woc-kup" class="zar-kup">
+              <span class="zar-yuz y1"></span><span class="zar-yuz y2"></span><span class="zar-yuz y3"></span>
+              <span class="zar-yuz y4"></span><span class="zar-yuz y5"></span><span class="zar-yuz y6"></span>
+            </span></span></span>
+          </button>
+          <!-- Kenarda duran kitap: parçaları js/oyun.js (kitapKur) ekler -->
+          <button id="woc-cilt" class="woc-cilt sakli"></button>
+        </div>
+      </div>
+
+      <div class="buton-satiri woc-alt">
+        <!-- Taktik modunda seçilecek 9 sayfa buraya eklenir -->
+        <div id="woc-el" class="woc-el gizli"></div>
+        <button id="woc-geri" class="buton">↶ Geri al</button>
+        <button id="woc-dur" class="buton gizli"></button>
+        <button id="woc-ana" class="buton ana woc-ana"></button>
+      </div>
+
+      <!-- Odada sadece odayı kuran değiştirebilir -->
+      <div id="ayarlar">
+      <div class="filtreler woc-ayar">
+        <button class="filtre woc-mod" data-mod="taktik">🧠 Taktik</button>
+        <button class="filtre woc-mod" data-mod="sans">🎲 Şanslı</button>
+      </div>
+      <div class="filtreler">
+        <button class="filtre woc-boy" data-boy="kucuk">Küçük harita</button>
+        <button class="filtre woc-boy" data-boy="defter">Tam defter 42×60</button>
+        <span class="bosluk"></span>
+        <button id="woc-yeni" class="buton kucuk">Yeni oyun</button>
+      </div>
+      </div>
+
+      <label class="ses-kontrol">
+        <span class="ses-simge" aria-hidden="true">🔉</span>
+        <input type="range" class="ses-cubugu" min="0" max="100" step="5" aria-label="Ses seviyesi">
+      </label>
+
+      <details class="kart woc-kurallar">
+        <summary>Nasıl oynanır?</summary>
+        <!-- Seçili modun kuralları görünür (js/oyun.js → ellerCiz) -->
+        <ul class="woc-kural" data-mod="taktik">
+          <li>Zarda büyük atan başlar. Oyundaki tek şans budur.</li>
+          <li>İkinizin de elinde 1'den 9'a kadar sayfalar var. Sıran gelince birini seçersin ve 5 katı kadar kare alırsın: 7. sayfa 35 kare eder.</li>
+          <li>Kullandığın sayfa gider. Dokuzu da bitince hepsi geri gelir. Kimde hangi sayfaların kaldığı üstte yazar.</li>
+          <li>Sadece kendi karelerinin yanındaki kareleri alabilirsin. Boş kare de düşman karesi de 1 hamledir.</li>
+          <li><b>Kuşatma:</b> Bir bölgenin çevresini tamamen kapatırsan tur bitince içindeki boş ve düşman kareleri de senin olur. Kâğıdın kenarı duvar sayılmaz.</li>
+          <li>Bir turda kuşatmadan en fazla 40 kare dolar, duvarına yakın olanlardan başlar. Kalanı çember kapalı kaldıkça sonraki turlarının sonunda dolar. Rakibin duvarını delerse kalanları kurtarır.</li>
+          <li>Rakibinin bütün karelerini alan kazanır. Kimse yok olmazsa oyun küçük haritada 18, tam defterde 27 tur sürer. En sonda, oyuna başlayan 15 karelik bir hamle daha yapar ve çok karesi olan kazanır.</li>
+          <li>Kareleri dokunarak (bilgisayarda sol tıkla) ya da sürükleyerek boya. Sağ tık, bu tur koyduğun kareyi siler. Telefonda “Geri al” düğmesini kullan.</li>
+        </ul>
+        <ul class="woc-kural gizli" data-mod="sans">
+          <li>Zarda büyük atan başlar. Rakibinin bütün karelerini yok eden kazanır.</li>
+          <li>Sıran gelince kenardaki kitaba dokunup bir sayfa açar, son rakamına bakarsın. Sonra karar verirsin:</li>
+          <li><b>Dur:</b> Rakamın 2 katı kadar kareyi garanti alırsın. 6 geldiyse 12 kare.</li>
+          <li><b>Devam et:</b> İkinci sayfayı açarsın. İlk rakamdan ikinci rakam çıkarılır.</li>
+          <li><b>Sonuç artıysa</b> 10 katı kadar kare alırsın: 8 − 4 = 4, yani 40 kare.</li>
+          <li><b>Sonuç eksiyse</b> 10 katı kadar kareni silersin: 4 − 8 = −4, yani 40 kare. Hangilerini sileceğini sen seçersin. Bir turda en fazla karelerinin yarısını kaybedersin.</li>
+          <li>İlk rakam ne kadar küçükse devam edince eksi gelme ihtimali o kadar yüksektir.</li>
+          <li>Sadece kendi karelerinin yanındaki kareleri alabilirsin. Boş kare de düşman karesi de 1 hamledir.</li>
+          <li>Ülken ikiye bölünebilir, kopan parça senin kalır.</li>
+          <li>Kareleri dokunarak (bilgisayarda sol tıkla) ya da sürükleyerek boya.</li>
+          <li>Bilgisayarda sağ tık, bu tur koyduğun kareyi siler ve hamleni geri verir. Silinen karelerin soluk izi turu bitirene kadar görünür. Telefonda “Geri al” düğmesini kullan.</li>
+        </ul>
+      </details>
+    </div>
+    </section>
+  </main>
+
+  <div id="bildirim" class="bildirim" role="status" aria-live="polite"></div>
+
+  <script src="js/depo.js"></script>
+  <script src="js/ses.js"></script>
+  <script src="js/oyun.js"></script>
+  <script src="js/aktarici.js"></script>
+  <script src="js/online.js"></script>
+</body>
+</html>
