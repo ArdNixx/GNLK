@@ -1,0 +1,933 @@
+/* ============================================================
+   woc.js — War of Countries (WOC).
+   Kareli defterde oynanan, aynı cihazda 2 kişilik ülke savaşı.
+
+   İki mod var:
+
+   TAKTİK (şans yok, zar sadece kimin başlayacağını belirler)
+   - Herkesin elinde 1-9 arası sayfalar var. Sırası gelen birini seçer,
+     sayfanın 5 katı kadar kare alır. Dokuzu da bitince hepsi geri gelir.
+   - Kuşatma: bir bölgenin çevresi tamamen kapatılırsa (kâğıdın kenarı duvar
+     sayılmaz) tur bitince içindeki boş ve düşman kareleri de alınır.
+     Tur başına en fazla KUSATMA_HIZI kare dolar, kalanı sonraki turlarda.
+   - Tur sınırı dolunca başlayan oyuncu SON_HAMLE karelik bir hamle daha yapar,
+     sonra çok karesi olan kazanır.
+
+   ŞANSLI (sayfalar rastgele açılır) kuralları:
+   - Herkes 10×10 = 100 karelik bir ülkeyle, çapraz köşelerde başlar.
+   - Zar atılır, büyük atan başlar. Eşitse yeniden atılır.
+   - Sırası gelen 99 sayfalık kitaptan bir sayfa açar, sonra karar verir:
+     DUR: son rakamın 2 katı kadar kareyi garanti alır (DUR_KATI).
+     DEVAM ET: ikinci sayfayı açar.
+     Birinci sayfanın son rakamı − ikinci sayfanın son rakamı = fark
+       fark > 0 → fark × 10 kare alma hakkı
+       fark < 0 → fark × 10 kare kaybı (kareleri oyuncu kendisi seçer),
+                  ama en fazla karelerinin yarısı
+       fark = 0 → bu tur bir şey olmaz
+     Sayfa çiftlerinin 3'te 1'i eksidir (KAYIP_ORANI); ilk rakam küçükse ihtimal artar.
+   - Sadece kendi karelerine kenardan komşu kareler alınabilir.
+     Boş kare de düşman karesi de 1 hamledir.
+   - Ülke parçalara bölünebilir, kopan parça kaybedilmez.
+   - Hiç karesi kalmayan elenir, sona kalan kazanır.
+   ============================================================ */
+
+const Woc = {
+  ULKE: 10, // Başlangıç ülkesinin bir kenarı (kare)
+  SAYFA: 99, // Kitabın sayfa sayısı
+  // Taktik modu
+  SAYFA_KATI: 5, // Seçilen sayfanın kaç katı kare alınsın
+  // Bu iki sayı bilgisayara oynatılan denemelerle seçildi:
+  // kuşatma sınırsız olunca bir ülke tek turda yok oluyor,
+  // son hamle olmayınca da ikinci oynayan oyunların dörtte üçünü kazanıyordu.
+  KUSATMA_HIZI: 40, // Kuşatılan yerden bir turda en fazla kaç kare alınsın
+  SON_HAMLE: 15, // Tur sınırı dolunca başlayan oyuncunun son hamlesi (kare)
+
+  DUR_KATI: 2, // İlk sayfada durunca rakamın kaç katı kare alınsın
+  KAYIP_ORANI: 3, // Kaç turda bir kayıp gelsin (3 = üçte bir ihtimal)
+
+  // Animasyon süreleri (ms). css/style.css'teki War of Countries bölümüyle aynı olmalı
+  ZAR_SURESI: 1500, // Zarın yuvarlanması
+  KAPAK_SURESI: 1250, // Kitabın kayarak ortaya gelip kapağının açılması
+  YAPRAK: 5, // Her açışta çevrilen yaprak sayısı
+  YAPRAK_SURESI: 550, // Bir yaprağın dönmesi
+  YAPRAK_ARASI: 130, // Yapraklar arası gecikme
+  SONUC_SURESI: 1300, // İkinci sayfadan sonra kitabın açık kalması
+
+  // Harita boyları: sütun × satır
+  BOYLAR: {
+    // turSiniri: Taktik modunda oyunun en fazla kaç tur süreceği (her 9 tur bir deste)
+    kucuk: { sutun: 21, satir: 30, turSiniri: 18 },
+    defter: { sutun: 42, satir: 60, turSiniri: 27 },
+  },
+
+  // Haritada boş kare 0, oyuncuların kareleri 1, 2... diye tutulur (OYUNCULAR sırası + 1)
+  OYUNCULAR: [
+    { ad: "Mavi", renk: "#2563eb", koyu: "#1e3a8a" },
+    { ad: "Kırmızı", renk: "#e11d48", koyu: "#881337" },
+  ],
+
+  baslat() {
+    const al = (ad) => document.getElementById("woc-" + ad);
+    this.el = {
+      oyun: al("govde"), durum: al("durum"), hesap: al("hesap"), tahta: al("tahta"), kutu: al("tahta-kutu"), sahne: al("sahne"),
+      eller: al("eller"), el: al("el"),
+      zar: al("zar"), kup: al("kup"), cilt: al("cilt"),
+      ana: al("ana"), geri: al("geri"), dur: al("dur"), sayfalar: [al("sayfa-1"), al("sayfa-2")],
+      skorlar: [al("skor-1"), al("skor-2")], cubuk: al("cubuk-1"),
+    };
+    this.cizim = this.el.tahta.getContext("2d");
+
+    this.el.ana.addEventListener("click", () => this.anaDugme());
+    this.kitapKur();
+    this.el.zar.addEventListener("click", () => this.zarTikla());
+    this.el.cilt.addEventListener("click", () => this.kitapCevir());
+    this.el.dur.addEventListener("click", () => this.dur());
+    this.el.geri.addEventListener("click", () => this.geriAl());
+    // Taktik modunda seçilen sayfalar
+    for (let n = 1; n <= 9; n++) {
+      const d = document.createElement("button"), kare = document.createElement("small");
+      d.className = "woc-sec";
+      d.dataset.sayfa = n;
+      d.setAttribute("aria-label", `${n}. sayfa, ${n * this.SAYFA_KATI} kare`);
+      kare.textContent = n * this.SAYFA_KATI;
+      d.append(String(n), kare);
+      d.addEventListener("click", () => this.sayfaSec(n));
+      this.el.el.append(d);
+    }
+    document.querySelectorAll(".woc-mod").forEach((d) =>
+      d.addEventListener("click", () => d.dataset.mod !== this.o.mod && this.yeniOyunSor(this.o.boy, d.dataset.mod))
+    );
+    al("yeni").addEventListener("click", () => this.yeniOyunSor(this.o.boy));
+    document.querySelectorAll(".woc-boy").forEach((d) =>
+      d.addEventListener("click", () => d.dataset.boy !== this.o.boy && this.yeniOyunSor(d.dataset.boy))
+    );
+
+    // Parmak / sol tık: basılı tutup sürükleyerek kare boyanır
+    // Sağ tık: bu tur yapılanı kare kare geri alır (sürükleyerek de olur)
+    const t = this.el.tahta;
+    t.addEventListener("pointerdown", (e) => this.cizgiBasla(e));
+    t.addEventListener("pointermove", (e) => this.cizgiSurdur(e));
+    ["pointerup", "pointercancel"].forEach((ad) => t.addEventListener(ad, (e) => this.cizgiBitir(e)));
+
+    t.addEventListener("contextmenu", (e) => e.preventDefault()); // Sağ tık menüsü çıkmasın
+
+    // Oyun ekranı açılınca ya da pencere değişince tahtayı yeniden boyutlandır
+    new ResizeObserver(() => this.boyutla()).observe(this.el.kutu);
+    window.addEventListener("resize", () => this.boyutla());
+
+    const kayit = Depo.oku("woc.oyun", null);
+    if (this.gecerliMi(kayit)) {
+      this.o = { ...kayit, kareler: [...kayit.kareler].map(Number) };
+      if (!this.o.mod) this.o.mod = "sans"; // Taktik modundan önce başlamış oyun
+      if (!Array.isArray(this.o.eller)) this.o.eller = this.yeniEller();
+      if (!this.o.bas) this.o.bas = kayit.kareler;
+      if (!Array.isArray(this.o.silinen)) this.o.silinen = [];
+      this.gecmis = [];
+      this.kitapAcik = this.kararAni();
+      if (this.o.zarlar.length) this.zarDurdur(this.o.zarlar[this.o.zarlar.length - 1]);
+      this.ciz();
+    } else this.yeniOyun("kucuk");
+  },
+
+  /* ---------- Oyunun durumu ----------
+     asama: "zar" → "basla" (iki zar da görünür) → "kitap" → "hamle" | "kayip" | "bos" → (sıra değişir) "kitap" ... → "bitti" */
+  yeniEller() {
+    return this.OYUNCULAR.map(() => [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  },
+
+  taktikMi() {
+    return this.o.mod === "taktik";
+  },
+
+  yeniOyun(boy, mod = this.o ? this.o.mod : "taktik") {
+    const { sutun, satir } = this.BOYLAR[boy];
+    const kareler = new Array(sutun * satir).fill(0);
+    this.yerler(sutun, satir).forEach(([c0, r0], n) => {
+      for (let r = r0; r < r0 + this.ULKE; r++) for (let c = c0; c < c0 + this.ULKE; c++) kareler[r * sutun + c] = n + 1;
+    });
+    this.o = { boy, mod, eller: this.yeniEller(), kareler, asama: "zar", sira: 0, zarlar: [], sayfalar: [], silinen: [], kalan: 0, tur: 1, hamleSayisi: 0 };
+    this.gecmis = []; // Her çizgiden önceki harita (Geri al için)
+    this.oyunNo = (this.oyunNo || 0) + 1;
+    this.mesgul = false;
+    this.kitapAcik = false;
+    this.el.cilt.classList.remove("cevriliyor", "ilk");
+    this.el.zar.classList.remove("atiliyor", "kusbakisi");
+    this.cizgi = null;
+    this.kaydet();
+    this.ciz();
+  },
+
+  // Ülkelerin sol üst köşeleri: 2 kişide çapraz köşeler
+  yerler(sutun, satir) {
+    return [[0, 0], [sutun - this.ULKE, satir - this.ULKE]];
+  },
+
+  yeniOyunSor(boy, mod = this.o.mod) {
+    const suruyor = !["bitti", "zar", "basla"].includes(this.o.asama);
+    if (suruyor && !confirm("Devam eden oyun silinip yenisi başlasın mı?")) return;
+    this.yeniOyun(boy, mod);
+  },
+
+  gecerliMi(k) {
+    const b = k && this.BOYLAR[k.boy];
+    return !!b && typeof k.kareler === "string" && k.kareler.length === b.sutun * b.satir && Array.isArray(k.sayfalar) && Array.isArray(k.zarlar);
+  },
+
+  kaydet() {
+    Depo.yaz("woc.oyun", { ...this.o, kareler: this.o.kareler.join("") });
+  },
+
+  // 1 ile enFazla arasında, her sayının ihtimali eşit
+  rastgele(enFazla) {
+    const sinir = Math.floor(2 ** 32 / enFazla) * enFazla;
+    let s;
+    do s = crypto.getRandomValues(new Uint32Array(1))[0];
+    while (s >= sinir);
+    return (s % enFazla) + 1;
+  },
+
+  kareSayisi(oyuncu) {
+    return this.o.kareler.filter((k) => k === oyuncu + 1).length;
+  },
+
+  komsular(i) {
+    const { sutun, satir } = this.BOYLAR[this.o.boy];
+    const c = i % sutun, r = Math.floor(i / sutun), s = [];
+    if (c > 0) s.push(i - 1);
+    if (c < sutun - 1) s.push(i + 1);
+    if (r > 0) s.push(i - sutun);
+    if (r < satir - 1) s.push(i + sutun);
+    return s;
+  },
+
+  alinabilirMi(i) {
+    const ben = this.o.sira + 1;
+    return this.o.kareler[i] !== ben && this.komsular(i).some((k) => this.o.kareler[k] === ben);
+  },
+
+  /* ---------- Ana düğme: o anda yapılacak iş ----------
+     Zar ve kitap için düğme yok: oyuncu kâğıdın üstündeki zara / kitaba dokunur. */
+  anaDugme() {
+    if (this.mesgul) return;
+    const a = this.o.asama;
+    if (this.kararAni()) this.kitapCevir();
+    else if (a === "basla") {
+      this.o.asama = "kitap";
+      this.kaydet();
+      this.ciz();
+    } else if (a === "bitti") this.yeniOyun(this.o.boy);
+    else if (["hamle", "kayip", "bos"].includes(a)) this.turuBitir();
+  },
+
+  // Animasyon bitince işi yapar (arada yeni oyun başladıysa yapmaz)
+  bekle(ms, is) {
+    const no = this.oyunNo;
+    const azalt = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setTimeout(() => no === this.oyunNo && is(), azalt ? Math.min(ms, 300) : ms);
+  },
+
+  /* ---------- Zar ---------- */
+  // Küpün, her sayıyı öne getiren duruşu (x, y dönüşü)
+  ZAR_DURUS: { 1: [0, 0], 2: [0, -90], 3: [-90, 0], 4: [90, 0], 5: [0, 90], 6: [0, 180] },
+
+  zarTikla() {
+    if (this.mesgul || this.o.asama !== "zar") return;
+    this.mesgul = true;
+    const sayi = this.rastgele(6);
+    // Zar, atan oyuncunun ülkesinden ortaya doğru yuvarlanır (Mavi sol üstte, Kırmızı sağ altta)
+    const yon = this.o.zarlar.length % 2 ? 1 : -1, tahta = this.el.tahta;
+    this.el.zar.style.setProperty("--dx", Math.round(yon * tahta.clientWidth * 0.26) + "px");
+    this.el.zar.style.setProperty("--dy", Math.round(yon * tahta.clientHeight * 0.27) + "px");
+    this.zarTur = (this.zarTur || 0) + 1;
+    this.zarDurdur(sayi);
+    this.el.zar.classList.remove("atiliyor");
+    void this.el.zar.offsetWidth; // Zıplama her atışta baştan başlasın
+    this.el.zar.classList.add("atiliyor");
+    Ses.zarAt(this.ZAR_SURESI / 1000);
+    this.ciz();
+    this.bekle(this.ZAR_SURESI, () => {
+      this.mesgul = false;
+      this.zarAt(sayi);
+      this.kaydet();
+      this.ciz();
+    });
+  },
+
+  // Zarı kuş bakışı gösterir: gelen sayı üstte, zar hafif yamuk durur
+  zarDurdur(sayi) {
+    const [x, y] = this.ZAR_DURUS[sayi], tur = this.zarTur || 0;
+    this.el.kup.style.transform = `rotateX(${tur * 1080 + x}deg) rotateY(${tur * 720 + y}deg)`;
+    this.el.zar.style.setProperty("--don", this.rastgele(41) - 21 + "deg");
+    this.el.zar.classList.add("kusbakisi");
+  },
+
+  zarAt(sayi = this.rastgele(6)) {
+    const o = this.o;
+    if (o.zarlar.length === 2) o.zarlar = []; // Eşitlikten sonra baştan
+    o.zarlar.push(sayi);
+    o.sira = o.zarlar.length % 2;
+    if (o.zarlar.length < 2 || o.zarlar[0] === o.zarlar[1]) return;
+    o.sira = o.zarlar[0] > o.zarlar[1] ? 0 : 1;
+    o.asama = "basla";
+  },
+
+  /* ---------- Kitap ---------- */
+  // Kitabın parçaları: arka kapak, sağ ve sol sayfa, çevrilen yapraklar, ön kapak
+  kitapKur() {
+    const parca = (sinif, ...ic) => {
+      const p = document.createElement("span");
+      p.className = sinif;
+      p.append(...ic);
+      return p;
+    };
+    const k = (this.kitap = { sag: parca("cilt-sayfa cilt-sag"), sol: parca("cilt-sayfa cilt-sol"), yapraklar: [] });
+    for (let i = 0; i < this.YAPRAK; i++) {
+      const on = parca("cilt-sayfa cilt-on"), arka = parca("cilt-sayfa cilt-arka");
+      const yaprak = parca("cilt-yaprak", on, arka);
+      yaprak.style.setProperty("--sag-z", this.YAPRAK - i + 1 + "px"); // Sağda ilk yaprak üstte
+      yaprak.style.setProperty("--sol-z", i + 2 + "px"); // Solda son yaprak üstte
+      yaprak.style.setProperty("--no", i);
+      k.yapraklar.push({ on, arka, yaprak });
+    }
+    const kapakYazi = parca("cilt-kapak-yazi", "WAR OF COUNTRIES");
+    const kapak = parca("cilt-kapak", parca("cilt-kapak-on", kapakYazi), parca("cilt-kapak-ic"));
+    this.el.cilt.append(parca("cilt-alt"), k.sag, k.sol, ...k.yapraklar.map((y) => y.yaprak), kapak);
+  },
+
+  // Sayfanın altına numarasını yazar (son rakam vurgulu)
+  sayfaYaz(sayfa, no) {
+    sayfa.replaceChildren();
+    if (!no) return;
+    const yazi = String(no), numara = document.createElement("span"), son = document.createElement("b");
+    numara.className = "cilt-no";
+    son.textContent = yazi.slice(-1);
+    numara.append(yazi.slice(0, -1), son);
+    sayfa.append(numara);
+  },
+
+  // Taktik modu: oyuncu elindeki sayfalardan birini seçer
+  sayfaSec(n) {
+    const o = this.o;
+    if (this.taktikMi() && o.asama === "kitap" && o.eller[o.sira].includes(n)) this.kitapCevir(n);
+  },
+
+  // Seçilen sayfayı elden düşer ve hamle hakkını verir
+  sayfaOyna(n) {
+    const o = this.o;
+    o.sayfalar = [n];
+    o.eller[o.sira] = o.eller[o.sira].filter((s) => s !== n);
+    if (!o.eller[o.sira].length) o.eller[o.sira] = this.yeniEller()[0]; // Dokuzu da bitti: yeni deste
+    o.bas = o.kareler.join("");
+    o.asama = "hamle";
+    o.kalan = n * this.SAYFA_KATI;
+  },
+
+  // Kitap ortaya gelip açılır (ilk sayfa) ya da açıkken ileri çevrilir (ikinci sayfa).
+  // secilen: Taktik modunda oyuncunun seçtiği sayfa
+  kitapCevir(secilen) {
+    const o = this.o;
+    if (this.mesgul || o.asama !== "kitap" || (this.taktikMi() && !secilen)) return;
+    this.mesgul = true;
+    const ilkMi = !o.sayfalar.length;
+    if (ilkMi && !secilen && !o.cift) o.cift = this.sayfaCifti();
+    if (!ilkMi && !o.ikinci) o.ikinci = this.rastgele(this.SAYFA);
+    this.kaydet(); // Sayfayı yenileyip yeniden çekmek işe yaramasın
+    const yeni = secilen || (ilkMi ? o.cift[0] : o.ikinci);
+
+    // Yeni sayfa en altta bekler, yapraklar üstünden çevrilince görünür
+    const k = this.kitap;
+    k.yapraklar.forEach(({ on, arka }) => [on, arka].forEach((s) => this.sayfaYaz(s, null)));
+    if (!ilkMi) this.sayfaYaz(k.yapraklar[0].on, o.sayfalar[0]);
+    this.sayfaYaz(k.yapraklar[this.YAPRAK - 1].arka, yeni - 1);
+    this.sayfaYaz(k.sag, yeni);
+
+    const acilma = ilkMi ? this.KAPAK_SURESI : 0;
+    this.el.cilt.style.setProperty("--acilma", acilma + "ms");
+    this.el.cilt.classList.toggle("ilk", ilkMi);
+    this.el.cilt.classList.add("cevriliyor");
+    this.kitapAcik = true;
+    Ses.sayfaCevir(this.YAPRAK, acilma / 1000);
+    this.ciz();
+
+    this.bekle(acilma + this.YAPRAK_SURESI + (this.YAPRAK - 1) * this.YAPRAK_ARASI, () => {
+      this.el.cilt.classList.remove("cevriliyor", "ilk");
+      if (secilen) this.sayfaOyna(secilen);
+      else this.sayfaAc();
+      this.kaydet();
+      if (o.asama === "kitap") {
+        this.mesgul = false; // Karar anı: dur ya da devam et
+        return this.ciz();
+      }
+      // İkinci sayfa: sonuç biraz görünsün, sonra kitap kapanıp yerine dönsün
+      this.ciz();
+      this.bekle(secilen ? 500 : this.SONUC_SURESI, () => {
+        this.kitapAcik = false;
+        this.mesgul = false;
+        this.ciz();
+      });
+    });
+  },
+
+  // İki sayfayı birlikte seçer: önce kayıp olup olmayacağı belirlenir (3'te 1),
+  // sonra buna uyan bir çift gelene kadar rastgele sayfa çekilir
+  sayfaCifti() {
+    const kayip = this.rastgele(this.KAYIP_ORANI) === 1;
+    let a, b;
+    do {
+      a = this.rastgele(this.SAYFA);
+      b = this.rastgele(this.SAYFA);
+    } while (a % 10 < b % 10 !== kayip);
+    return [a, b];
+  },
+
+  sayfaAc() {
+    const o = this.o;
+    if (!o.sayfalar.length) {
+      const [ilk, ikinci] = o.cift || this.sayfaCifti();
+      o.sayfalar = [ilk];
+      o.ikinci = ikinci; // İkinci sayfa açılana kadar burada bekler
+      o.cift = null;
+      return;
+    }
+    o.sayfalar.push(o.ikinci || this.rastgele(this.SAYFA));
+    o.ikinci = null;
+    o.bas = o.kareler.join(""); // Haritanın tur başındaki hali (sağ tıkla silmek için)
+    const fark = this.fark();
+    if (fark > 0) {
+      o.asama = "hamle";
+      o.kalan = fark * 10;
+      Ses.eslesme();
+    } else if (fark < 0) {
+      o.asama = "kayip";
+      o.kalan = this.kayipMiktari();
+      Ses.eslesmedi();
+    } else o.asama = "bos";
+  },
+
+  // Zarın ve kitabın o anki hali
+  sahneCiz() {
+    const o = this.o, { zar, cilt } = this.el;
+    zar.classList.toggle("gizli", !["zar", "basla"].includes(o.asama));
+    zar.disabled = this.mesgul || o.asama !== "zar";
+    const siradaMi = o.asama === "kitap" && !this.mesgul && !this.taktikMi();
+    cilt.disabled = !siradaMi;
+    cilt.classList.toggle("acik", !!this.kitapAcik);
+    cilt.classList.toggle("bekliyor", siradaMi && !this.kitapAcik);
+    // Kâğıdın yanında yer yoksa (telefon) kitap boyama sırasında çekilir, kareleri kapatmaz
+    cilt.classList.toggle("sakli", !this.kitapAcik && o.asama !== "kitap" && !(this.yanBos && ["hamle", "kayip", "bos"].includes(o.asama)));
+    cilt.setAttribute("aria-label", this.kararAni() ? "İkinci sayfayı aç" : "Kitabı aç");
+    if (this.kitapAcik && !cilt.classList.contains("cevriliyor") && o.sayfalar.length) {
+      const no = o.sayfalar[o.sayfalar.length - 1];
+      this.sayfaYaz(this.kitap.sag, no);
+      this.sayfaYaz(this.kitap.sol, no - 1);
+    }
+  },
+
+  fark() {
+    const [a, b] = this.o.sayfalar;
+    return (a % 10) - (b % 10);
+  },
+
+  // Eksi gelince silinecek kare: farkın 10 katı, ama en fazla tur başındaki karelerin yarısı.
+  // Böylece kimse sadece kötü sayı yüzünden elenmez.
+  kayipMiktari() {
+    const ben = String(this.o.sira + 1);
+    const benim = [...this.o.bas].filter((k) => k === ben).length;
+    return Math.min(-this.fark() * 10, Math.floor(benim / 2));
+  },
+
+  // İlk sayfadan sonra karar verilebilir mi?
+  kararAni() {
+    return !this.taktikMi() && this.o.asama === "kitap" && this.o.sayfalar.length === 1;
+  },
+
+  // Riske girmeden ilk rakamın katı kadar kareyi garanti al
+  dur() {
+    const o = this.o;
+    if (this.mesgul || !this.kararAni()) return;
+    o.bas = o.kareler.join("");
+    o.ikinci = null;
+    o.kalan = (o.sayfalar[0] % 10) * this.DUR_KATI;
+    o.asama = o.kalan ? "hamle" : "bos";
+    this.kitapAcik = false;
+    this.kaydet();
+    this.ciz();
+  },
+
+  turuBitir() {
+    const o = this.o;
+    if (o.asama === "kayip" && o.kalan > 0) return;
+    if (o.asama === "hamle" && o.kalan > 0 && !confirm(`${o.kalan} hamlen daha var. Yine de turu bitireyim mi?`)) return;
+    if (this.taktikMi()) {
+      const alinan = this.kusatma().simdi;
+      alinan.forEach((i) => (o.kareler[i] = o.sira + 1));
+      if (alinan.length) {
+        bildir(`Kuşatma: +${alinan.length} kare`);
+        Ses.eslesme();
+      }
+      const bitti = !this.kareSayisi(1 - o.sira);
+      const sureDoldu = o.hamleSayisi + 1 >= this.BOYLAR[o.boy].turSiniri * 2;
+      if (sureDoldu && !bitti && !o.ekTur) {
+        // Son sözü hep ikinci oyuncu söylemesin: başlayan kısa bir hamle daha yapar
+        o.ekTur = true;
+        o.sira = 1 - o.sira;
+        o.asama = "hamle";
+        o.sayfalar = [];
+        o.silinen = [];
+        o.bas = o.kareler.join("");
+        o.kalan = this.SON_HAMLE;
+        o.hamleSayisi++;
+        this.gecmis = [];
+        this.cizgi = null;
+        this.kaydet();
+        return this.ciz();
+      }
+      if (bitti || sureDoldu) {
+        const fark = this.kareSayisi(0) - this.kareSayisi(1);
+        o.sureDoldu = !bitti;
+        o.berabere = !bitti && fark === 0;
+        this.bitir(fark >= 0 ? 0 : 1);
+        this.kaydet();
+        return this.ciz();
+      }
+    }
+    o.sira = 1 - o.sira;
+    o.asama = "kitap";
+    o.sayfalar = [];
+    o.silinen = []; // Soluk izler tur bitince kaybolur
+    o.kalan = 0;
+    o.hamleSayisi++;
+    o.tur = Math.floor(o.hamleSayisi / 2) + 1;
+    this.gecmis = [];
+    this.cizgi = null;
+    this.kaydet();
+    this.ciz();
+  },
+
+  bitir(kazanan) {
+    this.o.asama = "bitti";
+    this.o.sira = kazanan;
+    this.o.kalan = 0;
+    this.o.silinen = [];
+    this.gecmis = [];
+    this.cizgi = null;
+    if (this.o.berabere) Ses.beraberlik();
+    else Ses.galibiyet();
+  },
+
+  // Sırası gelen oyuncunun çevresini kapattığı, duvara yakınlık sırasıyla.
+  // Kâğıdın kenarından, oyuncunun karelerine basmadan ulaşılamayan yerler kuşatılmıştır.
+  kusatma() {
+    const k = this.o.kareler, ben = this.o.sira + 1, gezilen = new Set();
+    const sirada = [];
+    const ekle = (i) => {
+      if (k[i] === ben || gezilen.has(i)) return;
+      gezilen.add(i);
+      sirada.push(i);
+    };
+    k.forEach((_, i) => this.komsular(i).length < 4 && ekle(i)); // Kenardan başla
+    while (sirada.length) this.komsular(sirada.pop()).forEach(ekle);
+    // Kalanlar kuşatılmış demektir. Duvara değenlerden içeriye doğru sırala
+    const ic = new Set(k.flatMap((sahip, i) => (sahip !== ben && !gezilen.has(i) ? [i] : [])));
+    const sirali = [...ic].filter((i) => this.komsular(i).some((n) => k[n] === ben));
+    sirali.forEach((i) => ic.delete(i));
+    for (let s = 0; s < sirali.length; s++) {
+      this.komsular(sirali[s]).forEach((n) => ic.delete(n) && sirali.push(n));
+    }
+    // simdi: bu tur bitince alınacaklar, sonra: çember kapalı kalırsa sonraki turlarda
+    return { simdi: sirali.slice(0, this.KUSATMA_HIZI), sonra: sirali.slice(this.KUSATMA_HIZI) };
+  },
+
+  /* ---------- Kare boyama ---------- */
+  // Kareyi alır ya da bırakır; olduysa true döner
+  kareIsle(i) {
+    const o = this.o, ben = o.sira + 1, eski = o.kareler[i];
+    if (o.kalan <= 0) return false;
+    if (o.asama === "hamle") {
+      if (!this.alinabilirMi(i)) return false;
+      o.kareler[i] = ben;
+      o.silinen = o.silinen.filter((j) => j !== i);
+    } else if (o.asama === "kayip") {
+      if (eski !== ben) return false;
+      o.kareler[i] = 0;
+    } else return false;
+    o.kalan--;
+    if (eski && eski !== ben && !o.kareler.includes(eski)) this.bitir(o.sira);
+    return true;
+  },
+
+  // Sağ tık: bu tur değişen kareyi tur başındaki haline döndürür, hakkı geri verir.
+  // Önceki turlardan kalan karelere dokunmaz.
+  kareSil(i) {
+    const o = this.o;
+    if (!["hamle", "kayip"].includes(o.asama) || o.kareler[i] === Number(o.bas[i])) return false;
+    const eskiHali = (j) => {
+      o.kareler[j] = Number(o.bas[j]);
+      o.kalan++;
+      if (o.asama === "hamle") o.silinen.push(j); // Haritada soluk iz bırakır
+    };
+    eskiHali(i);
+    if (o.asama === "hamle") this.kopanlar().forEach(eskiHali);
+    return true;
+  },
+
+  // Bu tur alınıp da silme yüzünden ülkeye bağlantısı kalmayan kareler.
+  // Bunlar da geri alınır; yoksa köprü kurup köprüyü silerek uzağa bedava gidilebilirdi.
+  kopanlar() {
+    const o = this.o, ben = o.sira + 1;
+    const bagli = new Set(), sirada = [];
+    const ekle = (i) => {
+      if (o.kareler[i] !== ben || bagli.has(i)) return;
+      bagli.add(i);
+      sirada.push(i);
+    };
+    o.kareler.forEach((_, i) => Number(o.bas[i]) === ben && ekle(i));
+    while (sirada.length) this.komsular(sirada.pop()).forEach(ekle);
+    return o.kareler.flatMap((k, i) => (k === ben && !bagli.has(i) ? [i] : []));
+  },
+
+  geriAl() {
+    const son = this.gecmis.pop();
+    if (!son) return;
+    this.o.kareler = son.kareler;
+    this.o.kalan = son.kalan;
+    this.o.silinen = son.silinen;
+    this.kaydet();
+    this.ciz();
+  },
+
+  // Dokunulan yerin sütunu ve satırı
+  yerBul(e) {
+    const { sutun, satir } = this.BOYLAR[this.o.boy];
+    const k = this.el.tahta.getBoundingClientRect();
+    return {
+      c: Math.floor(((e.clientX - k.left) / k.width) * sutun),
+      r: Math.floor(((e.clientY - k.top) / k.height) * satir),
+    };
+  },
+
+  cizgiBasla(e) {
+    if (this.mesgul || this.cizgi || ![0, 2].includes(e.button) || !["hamle", "kayip"].includes(this.o.asama)) return;
+    e.preventDefault();
+    try { this.el.tahta.setPointerCapture(e.pointerId); } catch {}
+    this.cizgi = {
+      no: e.pointerId, yer: this.yerBul(e), sil: e.button === 2, degisti: false,
+      once: { kareler: [...this.o.kareler], kalan: this.o.kalan, silinen: [...this.o.silinen] },
+    };
+    this.yolBoya([this.cizgi.yer]);
+  },
+
+  cizgiSurdur(e) {
+    if (!this.cizgi || e.pointerId !== this.cizgi.no) return;
+    // Hızlı sürükleyince arada atlanan kareleri de gez (hep kenardan komşuya geçerek)
+    const hedef = this.yerBul(e), yol = [];
+    let { c, r } = this.cizgi.yer;
+    while (c !== hedef.c || r !== hedef.r) {
+      const dc = hedef.c - c, dr = hedef.r - r;
+      if (Math.abs(dc) >= Math.abs(dr)) c += Math.sign(dc);
+      else r += Math.sign(dr);
+      yol.push({ c, r });
+    }
+    if (!yol.length) return;
+    this.cizgi.yer = hedef;
+    this.yolBoya(yol);
+  },
+
+  yolBoya(yol) {
+    const { sutun, satir } = this.BOYLAR[this.o.boy];
+    let degisti = false;
+    for (const { c, r } of yol) {
+      if (c < 0 || r < 0 || c >= sutun || r >= satir) continue;
+      const i = r * sutun + c;
+      if (this.cizgi && this.cizgi.sil ? this.kareSil(i) : this.kareIsle(i)) degisti = true;
+    }
+    if (!degisti) return;
+    if (this.cizgi) this.cizgi.degisti = true;
+    if (this.o.asama === "bitti") this.kaydet();
+    else Ses.kalem();
+    this.ciz();
+  },
+
+  cizgiBitir(e) {
+    if (!this.cizgi || e.pointerId !== this.cizgi.no) return;
+    if (this.cizgi.degisti) this.gecmis.push(this.cizgi.once);
+    this.cizgi = null;
+    this.kaydet();
+    this.ciz();
+  },
+
+  /* ---------- Ekran ---------- */
+  boyutla() {
+    const genislik = this.el.kutu.clientWidth;
+    if (!genislik) return; // Oyun ekranı kapalı
+    const { sutun, satir } = this.BOYLAR[this.o.boy];
+    // Tahta, düğmelerle birlikte ekrana sığsın
+    const kare = Math.max(7, Math.min(genislik / sutun, (window.innerHeight - (this.taktikMi() ? 376 : 350)) / satir, 26));
+    const en = Math.floor(kare * sutun), boy = Math.floor(kare * satir);
+    const oran = window.devicePixelRatio || 1;
+    const t = this.el.tahta;
+    t.style.width = en + "px";
+    t.style.height = boy + "px";
+    // Kitap: kâğıdın yanında yer varsa orada, yoksa kâğıdın sağ kenarında durur
+    const sayfaEn = Math.round(Math.min(110, en * 0.28)), kucuk = sayfaEn * 0.6;
+    this.yanBos = (genislik - en) / 2 >= kucuk + 16;
+    const sahne = this.el.sahne.style;
+    sahne.width = en + "px";
+    sahne.height = boy + "px";
+    sahne.setProperty("--sayfa-en", sayfaEn + "px");
+    sahne.setProperty("--kitap-yeri", Math.round(en / 2 + (this.yanBos ? 14 : -kucuk - 6)) + "px");
+    t.width = Math.round(en * oran);
+    t.height = Math.round(boy * oran);
+    this.tahtaCiz();
+  },
+
+  ciz() {
+    const o = this.o, oyuncu = this.OYUNCULAR[o.sira];
+    this.el.oyun.style.setProperty("--woc-renk", oyuncu.renk);
+
+    // Kare sayıları ve paylaşım çubuğu
+    const sayilar = this.OYUNCULAR.map((_, n) => this.kareSayisi(n));
+    sayilar.forEach((s, n) => {
+      this.el.skorlar[n].textContent = s;
+      this.el.skorlar[n].parentElement.classList.toggle("sirada", n === o.sira);
+    });
+    this.el.cubuk.style.width = (100 * sayilar[0]) / (sayilar[0] + sayilar[1]) + "%";
+
+    this.kutulariCiz();
+    const { durum, hesap, dugme } = this.yazilar(oyuncu.ad);
+    this.el.durum.textContent = durum;
+    this.el.hesap.textContent = hesap;
+    this.el.ana.textContent = dugme;
+    this.el.ana.disabled = this.mesgul || (o.asama === "kayip" && o.kalan > 0);
+    this.el.geri.disabled = !this.gecmis.length;
+    // Karar anında "Geri al"ın yerine "Dur" düğmesi gelir
+    const karar = this.kararAni();
+    this.el.geri.classList.toggle("gizli", karar);
+    this.el.dur.classList.toggle("gizli", !karar);
+    this.el.dur.disabled = this.mesgul;
+    if (karar) {
+      const garanti = (o.sayfalar[0] % 10) * this.DUR_KATI;
+      this.el.dur.textContent = garanti ? `✋ Dur: ${garanti} kare` : "✋ Dur: boş geç";
+    }
+    document.querySelectorAll(".woc-boy").forEach((d) => d.classList.toggle("secili", d.dataset.boy === o.boy));
+    // Zar ve kitap sırasında düğmeye gerek yok, kâğıdın üstündekine dokunulur
+    this.el.ana.classList.toggle("woc-gorunmez", o.asama === "zar" || (o.asama === "kitap" && !o.sayfalar.length));
+    this.ellerCiz();
+    this.boyutla();
+    this.sahneCiz();
+  },
+
+  // Taktik modu: seçilecek sayfalar (düğmelerin yerinde) ve iki oyuncuda kalanlar (üstte)
+  ellerCiz() {
+    const o = this.o, taktik = this.taktikMi();
+    const secim = taktik && o.asama === "kitap";
+    this.el.el.classList.toggle("gizli", !secim);
+    this.el.ana.classList.toggle("gizli", secim);
+    if (secim) this.el.geri.classList.add("gizli");
+    [...this.el.el.children].forEach((d) => (d.disabled = this.mesgul || !o.eller[o.sira].includes(Number(d.dataset.sayfa))));
+
+    this.el.eller.classList.toggle("gizli", !taktik);
+    this.el.eller.replaceChildren(
+      ...this.OYUNCULAR.map((oyuncu, n) => {
+        const satir = document.createElement("span");
+        satir.setAttribute("aria-label", `${oyuncu.ad}: kalan sayfalar ${o.eller[n].join(", ")}`);
+        for (let s = 1; s <= 9; s++) {
+          const rakam = document.createElement("i");
+          rakam.textContent = s;
+          rakam.classList.toggle("bitti", !o.eller[n].includes(s));
+          satir.append(rakam);
+        }
+        return satir;
+      })
+    );
+    document.querySelectorAll(".woc-mod").forEach((d) => d.classList.toggle("secili", d.dataset.mod === o.mod));
+    document.querySelectorAll(".woc-kural").forEach((u) => u.classList.toggle("gizli", u.dataset.mod !== o.mod));
+  },
+
+  // Üstteki iki kutu: başta zarlar, sonra kitap sayfaları (son rakam vurgulu)
+  kutulariCiz() {
+    const zar = ["zar", "basla"].includes(this.o.asama);
+    this.el.sayfalar.forEach((kutu, n) => {
+      const deger = (zar ? this.o.zarlar : this.o.sayfalar)[n];
+      kutu.classList.toggle("zar", zar);
+      kutu.classList.toggle("gizli", n === 1 && !zar && this.taktikMi()); // Taktikte tek sayfa oynanır
+      if (deger === undefined) return kutu.replaceChildren(zar || this.o.asama === "kitap" ? "?" : "–");
+      const yazi = String(deger);
+      const son = document.createElement("b");
+      son.textContent = yazi.slice(-1);
+      kutu.replaceChildren(yazi.slice(0, -1), son);
+    });
+  },
+
+  yazilar(ad) {
+    const o = this.o;
+    if (o.asama === "zar") {
+      const esit = o.zarlar.length === 2;
+      return {
+        durum: `${ad} zar atsın`,
+        hesap: esit ? "Eşit geldi, yeniden atın" : "Zara dokun, büyük atan başlar",
+        dugme: "",
+      };
+    }
+    if (o.asama === "basla") {
+      const atislar = this.OYUNCULAR.map((oyuncu, n) => `${oyuncu.ad} ${o.zarlar[n]}`).join(", ");
+      return { durum: `${ad} başlıyor!`, hesap: `${atislar} attı`, dugme: "Oyuna başla" };
+    }
+    if (o.asama === "bitti" && o.sureDoldu) {
+      const sonuc = this.OYUNCULAR.map((oyuncu, n) => `${oyuncu.ad} ${this.kareSayisi(n)}`).join(", ");
+      return { durum: o.berabere ? "Berabere!" : `${ad} kazandı! 🎉`, hesap: `${o.tur} tur doldu. ${sonuc}`, dugme: "Yeni oyun" };
+    }
+    if (this.taktikMi() && o.asama === "kitap") {
+      return { durum: `Sıra: ${ad}`, hesap: `Tur ${o.tur}/${this.BOYLAR[o.boy].turSiniri}. Aşağıdan bir sayfa seç`, dugme: "" };
+    }
+    if (this.taktikMi() && o.asama === "hamle") {
+      const { simdi, sonra } = this.kusatma();
+      let hesap = `${o.sayfalar[0]}. sayfa × ${this.SAYFA_KATI} = ${o.sayfalar[0] * this.SAYFA_KATI} kare`;
+      if (o.ekTur) hesap = `Oyunun son hamlesi: ${this.SON_HAMLE} kare`;
+      if (simdi.length) hesap = `Kuşatma: tur bitince +${simdi.length} kare`;
+      if (sonra.length && !o.ekTur) hesap = `Kuşatma: şimdi +${simdi.length}, sonraya ${sonra.length} kare`;
+      return { durum: o.kalan ? `${ad}: ${o.kalan} hamle` : `${ad}: hamlen bitti`, hesap, dugme: "Turu bitir" };
+    }
+    if (o.asama === "bitti") return { durum: `${ad} kazandı! 🎉`, hesap: `${o.tur}. turda bitti`, dugme: "Yeni oyun" };
+    if (o.asama === "kitap") {
+      const ilk = o.sayfalar[0];
+      return {
+        durum: `Sıra: ${ad}`,
+        hesap: ilk === undefined ? `${o.tur}. tur. Kenardaki kitaba dokun` : `${ilk % 10} geldi. Garantiye al ya da risk al`,
+        dugme: ilk === undefined ? "" : "📖 Devam et",
+      };
+    }
+    const [a, b] = o.sayfalar.map((s) => s % 10);
+    if (b === undefined) {
+      // İlk sayfada durdu
+      const alinan = a * this.DUR_KATI;
+      return {
+        durum: !alinan ? `${ad}: boş tur` : o.kalan ? `${ad}: ${o.kalan} hamle` : `${ad}: hamlen bitti`,
+        hesap: alinan ? `Durdun: ${a} × ${this.DUR_KATI} = ${alinan} kare al` : "Durdun, bir şey olmadı",
+        dugme: "Turu bitir",
+      };
+    }
+    const islem = `${a} − ${b} = ${String(a - b).replace("-", "−")}`;
+    if (o.asama === "hamle") return { durum: o.kalan ? `${ad}: ${o.kalan} hamle` : `${ad}: hamlen bitti`, hesap: `${islem} → ${(a - b) * 10} kare al`, dugme: "Turu bitir" };
+    if (o.asama === "kayip") return { durum: o.kalan ? `${ad}: ${o.kalan} kare sil` : `${ad}: silme tamam`, hesap: `${islem} → ${this.kayipMiktari()} kare kayıp${this.kayipMiktari() < (b - a) * 10 ? " (en çok yarısı)" : ""}`, dugme: "Turu bitir" };
+    return { durum: `${ad}: boş tur`, hesap: `${islem} → bir şey olmadı`, dugme: "Turu bitir" };
+  },
+
+  // Soluk iz bırakan kareler: alıp sağ tıkla sildiklerin, kayıp turunda da sildiğin karelerin
+  izler() {
+    const o = this.o, ben = o.sira + 1;
+    if (o.asama === "hamle") return o.silinen;
+    if (o.asama === "kayip") return o.kareler.flatMap((kare, i) => (kare !== ben && Number(o.bas[i]) === ben ? [i] : []));
+    return [];
+  },
+
+  // Defter sayfası: açık kâğıt, mavi kareler, tükenmez kalemle taranmış ülkeler
+  tahtaCiz() {
+    const { sutun, satir } = this.BOYLAR[this.o.boy];
+    const x = this.cizim, W = this.el.tahta.width, H = this.el.tahta.height;
+    const X = (c) => Math.round((c * W) / sutun), Y = (r) => Math.round((r * H) / satir);
+    const k = W / sutun;
+    const kareler = this.o.kareler;
+
+    x.fillStyle = "#fdfcf5";
+    x.fillRect(0, 0, W, H);
+
+    // Alınabilecek kareler hafifçe renklenir
+    if (this.o.asama === "hamle" && this.o.kalan > 0) {
+      x.fillStyle = this.OYUNCULAR[this.o.sira].renk;
+      x.globalAlpha = 0.16;
+      kareler.forEach((sahip, i) => {
+        const c = i % sutun, r = Math.floor(i / sutun);
+        if (!sahip && this.alinabilirMi(i)) x.fillRect(X(c), Y(r), X(c + 1) - X(c), Y(r + 1) - Y(r));
+      });
+      x.globalAlpha = 1;
+    }
+
+    this.OYUNCULAR.forEach((oyuncu, n) => {
+      const alan = new Path2D(), tarama = new Path2D(), sinir = new Path2D();
+      kareler.forEach((sahip, i) => {
+        if (sahip !== n + 1) return;
+        const c = i % sutun, r = Math.floor(i / sutun);
+        const x0 = X(c), x1 = X(c + 1), y0 = Y(r), y1 = Y(r + 1);
+        alan.rect(x0, y0, x1 - x0, y1 - y0);
+        tarama.moveTo(x0, y1);
+        tarama.lineTo(x1, y0);
+        // Yanı kendi karesi değilse kalın sınır çizgisi
+        if (c === 0 || kareler[i - 1] !== sahip) { sinir.moveTo(x0, y0); sinir.lineTo(x0, y1); }
+        if (c === sutun - 1 || kareler[i + 1] !== sahip) { sinir.moveTo(x1, y0); sinir.lineTo(x1, y1); }
+        if (r === 0 || kareler[i - sutun] !== sahip) { sinir.moveTo(x0, y0); sinir.lineTo(x1, y0); }
+        if (r === satir - 1 || kareler[i + sutun] !== sahip) { sinir.moveTo(x0, y1); sinir.lineTo(x1, y1); }
+      });
+      x.globalAlpha = 0.5;
+      x.fillStyle = oyuncu.renk;
+      x.fill(alan);
+      x.globalAlpha = 0.75;
+      x.strokeStyle = oyuncu.renk;
+      x.lineWidth = Math.max(1, k * 0.1);
+      x.stroke(tarama);
+      x.globalAlpha = 1;
+      x.strokeStyle = oyuncu.koyu;
+      x.lineWidth = Math.max(1.5, k * 0.14);
+      x.lineCap = "round";
+      x.stroke(sinir);
+    });
+
+    // Kuşatılan bölge: tur bitince alınacak kareler, ortalarında birer noktayla gösterilir
+    if (this.taktikMi() && this.o.asama === "hamle") {
+      const oyuncu = this.OYUNCULAR[this.o.sira];
+      const { simdi, sonra } = this.kusatma();
+      // Sonraki turlara kalanlar: sadece hafif renk
+      x.fillStyle = oyuncu.renk;
+      x.globalAlpha = 0.16;
+      sonra.forEach((i) => {
+        const c = i % sutun, r = Math.floor(i / sutun);
+        x.fillRect(X(c), Y(r), X(c + 1) - X(c), Y(r + 1) - Y(r));
+      });
+      simdi.forEach((i) => {
+        const c = i % sutun, r = Math.floor(i / sutun);
+        x.globalAlpha = 0.28;
+        x.fillStyle = oyuncu.renk;
+        x.fillRect(X(c), Y(r), X(c + 1) - X(c), Y(r + 1) - Y(r));
+        x.globalAlpha = 0.9;
+        x.fillStyle = oyuncu.koyu;
+        x.beginPath();
+        x.arc((X(c) + X(c + 1)) / 2, (Y(r) + Y(r + 1)) / 2, k * 0.13, 0, 7);
+        x.fill();
+      });
+      x.globalAlpha = 1;
+    }
+
+    // Bu tur silinen karelerin soluk izi: hafif tarama ve kesik çizgili çerçeve
+    const izler = this.izler();
+    if (izler.length) {
+      const oyuncu = this.OYUNCULAR[this.o.sira];
+      const tarama = new Path2D(), cerceve = new Path2D();
+      const pay = Math.max(1, k * 0.12);
+      izler.forEach((i) => {
+        const c = i % sutun, r = Math.floor(i / sutun);
+        const x0 = X(c), x1 = X(c + 1), y0 = Y(r), y1 = Y(r + 1);
+        tarama.moveTo(x0 + pay, y1 - pay);
+        tarama.lineTo(x1 - pay, y0 + pay);
+        cerceve.rect(x0 + pay, y0 + pay, x1 - x0 - 2 * pay, y1 - y0 - 2 * pay);
+      });
+      x.strokeStyle = oyuncu.koyu;
+      x.lineCap = "butt";
+      x.lineWidth = Math.max(1, k * 0.06);
+      x.globalAlpha = 0.3;
+      x.stroke(tarama);
+      x.globalAlpha = 0.5;
+      x.setLineDash([k * 0.16, k * 0.12]);
+      x.stroke(cerceve);
+      x.setLineDash([]);
+      x.globalAlpha = 1;
+    }
+
+    // Defter çizgileri
+    x.strokeStyle = "rgba(70, 120, 190, 0.3)";
+    x.lineWidth = 1;
+    x.beginPath();
+    for (let c = 0; c <= sutun; c++) { x.moveTo(X(c) + 0.5, 0); x.lineTo(X(c) + 0.5, H); }
+    for (let r = 0; r <= satir; r++) { x.moveTo(0, Y(r) + 0.5); x.lineTo(W, Y(r) + 0.5); }
+    x.stroke();
+  },
+};

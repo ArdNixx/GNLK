@@ -29,7 +29,7 @@ const Ses = {
     // (XOX kareleri, para ve hafıza kartları kendi seslerini çaldığı için hariç)
     document.addEventListener("click", (e) => {
       const hedef = e.target.closest("button, input[type=checkbox]");
-      if (hedef && !hedef.disabled && !hedef.matches(".xox-kare, .para, .hafiza-kart")) this.tik();
+      if (hedef && !hedef.disabled && !hedef.matches(".xox-kare, .para, .hafiza-kart, .woc-zar, .woc-cilt")) this.tik();
     });
   },
 
@@ -123,6 +123,25 @@ const Ses = {
   // Eşleşmedi: kısık, hafifçe alçalan tek nota
   eslesmedi() {
     this.nota(330, 0.08, 0.16, 0.04, "triangle", 280);
+  },
+
+  // War of Countries: zar masada sekerek yuvarlanır (sona doğru seyrekleşen tok sesler)
+  zarAt(sure) {
+    [0.44, 0.52, 0.59, 0.66, 0.74, 0.83].forEach((k, i) => {
+      this.nota(520 - i * 25, k * sure, 0.05, 0.07 - i * 0.008, "triangle", 220);
+      this.nota(1500 - i * 60, k * sure, 0.02, 0.015, "sine", 1100);
+    });
+  },
+
+  // War of Countries: art arda çevrilen kitap sayfaları
+  sayfaCevir(adet, gecikme) {
+    if (gecikme) this.nota(260, 0.7, 0.12, 0.05, "triangle", 150); // Kapak
+    for (let i = 0; i < adet; i++) this.nota(1300 + i * 60, gecikme + 0.1 + i * 0.13, 0.09, 0.02, "triangle", 500);
+  },
+
+  // War of Countries: kare boyarken kalem gibi çok kısa, kısık bir ses
+  kalem() {
+    this.nota(620, 0, 0.04, 0.025, "triangle", 480);
   },
 
   // Hamle: kısa, yumuşak bir "tık". X biraz tiz, O biraz pes.
