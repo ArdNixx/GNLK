@@ -18,6 +18,7 @@
         content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'">
 
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="woc/css/woc.css">
   <link rel="stylesheet" href="css/yazitipleri.css">
 </head>
 <body>
@@ -220,9 +221,9 @@
       <div id="oyun-woc" class="oyun gizli">
         <div id="woc-govde">
           <div class="woc-skor">
-            <div class="woc-mavi">Mavi <strong id="woc-skor-1">100</strong></div>
+            <div class="woc-mavi"><span id="woc-ad-1">Mavi</span> <strong id="woc-skor-1">100</strong></div>
             <div class="woc-cubuk" aria-hidden="true"><div id="woc-cubuk-1"></div></div>
-            <div class="woc-kirmizi"><strong id="woc-skor-2">100</strong> Kırmızı</div>
+            <div class="woc-kirmizi"><strong id="woc-skor-2">100</strong> <span id="woc-ad-2">Kırmızı</span></div>
           </div>
 
           <!-- Taktik modu: iki oyuncunun kalan sayfaları -->
@@ -238,9 +239,10 @@
               <strong id="woc-durum"></strong>
               <small id="woc-hesap"></small>
             </div>
+            <button id="woc-yakin" class="buton kucuk woc-yakin" title="Yakınlaştır">🔍</button>
           </div>
 
-          <!-- Tahta js/woc.js tarafından çizilir -->
+          <!-- Tahta woc/js/oyun.js tarafından çizilir -->
           <div id="woc-tahta-kutu" class="woc-tahta-kutu">
             <div id="woc-sahne" class="woc-sahne">
               <canvas id="woc-tahta" class="woc-tahta" role="img" aria-label="War of Countries haritası"></canvas>
@@ -252,7 +254,7 @@
                   <span class="zar-yuz y4"></span><span class="zar-yuz y5"></span><span class="zar-yuz y6"></span>
                 </span></span></span>
               </button>
-              <!-- Kenarda duran kitap: parçaları js/woc.js (kitapKur) ekler -->
+              <!-- Kenarda duran kitap: parçaları woc/js/oyun.js (kitapKur) ekler -->
               <button id="woc-cilt" class="woc-cilt sakli"></button>
             </div>
           </div>
@@ -261,9 +263,13 @@
             <!-- Taktik modunda seçilecek 9 sayfa buraya eklenir -->
             <div id="woc-el" class="woc-el gizli"></div>
             <button id="woc-geri" class="buton">↶ Geri al</button>
+            <button id="woc-silgi" class="buton woc-silgi gizli" aria-pressed="false">🧽 Silgi</button>
             <button id="woc-dur" class="buton gizli"></button>
             <button id="woc-ana" class="buton ana woc-ana"></button>
           </div>
+
+          <!-- Oyun bitince woc/js/oyun.js (ozetCiz) doldurur -->
+          <div id="woc-ozet" class="kart woc-ozet gizli"></div>
 
           <div class="filtreler woc-ayar">
             <button class="filtre woc-mod" data-mod="taktik">🧠 Taktik</button>
@@ -276,9 +282,18 @@
             <button id="woc-yeni" class="buton kucuk">Yeni oyun</button>
           </div>
 
+          <div class="woc-seri">
+            <span id="woc-seri"></span>
+            <button id="woc-seri-sifirla" class="buton kucuk">Skoru sıfırla</button>
+          </div>
+          <details class="kart woc-kisiler">
+            <summary>Oyuncu adı ve rengi</summary>
+            <div id="woc-kisiler"></div>
+          </details>
+
           <details class="kart woc-kurallar">
             <summary>Nasıl oynanır?</summary>
-            <!-- Seçili modun kuralları görünür (js/woc.js → ellerCiz) -->
+            <!-- Seçili modun kuralları görünür (woc/js/oyun.js → ellerCiz) -->
             <ul class="woc-kural" data-mod="taktik">
               <li>Zarda büyük atan başlar. Oyundaki tek şans budur.</li>
               <li>İkinizin de elinde 1'den 9'a kadar sayfalar var. Sıran gelince birini seçersin ve 5 katı kadar kare alırsın: 7. sayfa 35 kare eder.</li>
@@ -287,7 +302,9 @@
               <li><b>Kuşatma:</b> Bir bölgenin çevresini tamamen kapatırsan tur bitince içindeki boş ve düşman kareleri de senin olur. Kâğıdın kenarı duvar sayılmaz.</li>
               <li>Bir turda kuşatmadan en fazla 40 kare dolar, duvarına yakın olanlardan başlar. Kalanı çember kapalı kaldıkça sonraki turlarının sonunda dolar. Rakibin duvarını delerse kalanları kurtarır.</li>
               <li>Rakibinin bütün karelerini alan kazanır. Kimse yok olmazsa oyun küçük haritada 18, tam defterde 27 tur sürer. En sonda, oyuna başlayan 15 karelik bir hamle daha yapar ve çok karesi olan kazanır.</li>
-              <li>Kareleri dokunarak (bilgisayarda sol tıkla) ya da sürükleyerek boya. Sağ tık, bu tur koyduğun kareyi siler. Telefonda “Geri al” düğmesini kullan.</li>
+              <li>Kareleri dokunarak (bilgisayarda sol tıkla) ya da sürükleyerek boya. Sağ tık, bu tur koyduğun kareyi siler. Telefonda “Silgi”yi açıp kareye dokun ya da “Geri al” ile son çizgini geri al.</li>
+              <li>Sıran gelince rakibinin son hamlesi sarı çerçeveyle görünür, sayfanı açınca kaybolur.</li>
+              <li>Haritayı iki parmakla yakınlaştırıp kaydır ya da 🔍 düğmesine bas. Bilgisayarda Ctrl ile tekerleği çevir, yakındayken tekerlek haritayı kaydırır.</li>
             </ul>
             <ul class="woc-kural gizli" data-mod="sans">
               <li>Zarda büyük atan başlar. Rakibinin bütün karelerini yok eden kazanır.</li>
@@ -300,7 +317,9 @@
               <li>Sadece kendi karelerinin yanındaki kareleri alabilirsin. Boş kare de düşman karesi de 1 hamledir.</li>
               <li>Ülken ikiye bölünebilir, kopan parça senin kalır.</li>
               <li>Kareleri dokunarak (bilgisayarda sol tıkla) ya da sürükleyerek boya.</li>
-              <li>Bilgisayarda sağ tık, bu tur koyduğun kareyi siler ve hamleni geri verir. Silinen karelerin soluk izi turu bitirene kadar görünür. Telefonda “Geri al” düğmesini kullan.</li>
+              <li>Bilgisayarda sağ tık, bu tur koyduğun kareyi siler ve hamleni geri verir. Silinen karelerin soluk izi turu bitirene kadar görünür. Telefonda “Silgi”yi açıp kareye dokun ya da “Geri al” ile son çizgini geri al.</li>
+              <li>Sıran gelince rakibinin son hamlesi sarı çerçeveyle görünür, sayfanı açınca kaybolur.</li>
+              <li>Haritayı iki parmakla yakınlaştırıp kaydır ya da 🔍 düğmesine bas. Bilgisayarda Ctrl ile tekerleği çevir, yakındayken tekerlek haritayı kaydırır.</li>
             </ul>
           </details>
         </div>
@@ -375,7 +394,7 @@
   <script src="js/xox.js"></script>
   <script src="js/yazitura.js"></script>
   <script src="js/hafiza.js"></script>
-  <script src="js/woc.js"></script>
+  <script src="woc/js/oyun.js"></script>
   <script src="js/oyunlar.js"></script>
   <script src="js/ayarlar.js"></script>
   <script src="js/app.js"></script>

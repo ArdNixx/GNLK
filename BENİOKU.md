@@ -41,7 +41,8 @@ Chrome/Edge'de adres çubuğundaki "Uygulamayı yükle" simgesiyle masaüstü uy
 | `js/xox.js` | XOX oyunu (kolay / orta / zor / iki kişi) |
 | `js/yazitura.js` | Yazı Tura (her atış bağımsız, tam %50) |
 | `js/hafiza.js` | Hafıza Kartları (kolay / orta / zor, rekorlar) |
-| `js/woc.js` | War of Countries (aynı cihazda 2 kişilik ülke savaşı) |
+| `woc/js/oyun.js` | War of Countries'in kuralları ve ekranı. GNLK ve online sürüm ortak kullanır |
+| `woc/css/woc.css` | War of Countries'in görünümü (yine ortak) |
 | `js/ses.js` | Sesler: düğme tıklaması, oyun sesleri, ses seviyesi (dosyasız, o anda üretilir) |
 | `js/ayarlar.js` | Yedek alma, yedekten yükleme (birleştir / değiştir) |
 | `js/app.js` | Uygulamayı başlatır, sekmeler arası geçiş |
@@ -86,17 +87,17 @@ Kareli defterde oynanan ülke savaşı. Şimdilik aynı cihazda 2 kişilik; 4 ve
   Kâğıdın kenarı duvar sayılmaz. Bir turda en fazla 40 kare dolar, kalanı çember kapalı kaldıkça sonraki turlarda.
 - Kimse yok olmazsa küçük haritada 18, tam defterde 27 tur sonunda başlayan 15 karelik bir hamle daha yapar,
   sonra çok karesi olan kazanır (son hamleyi hep ikinci oyuncu yapınca denge bozuluyordu).
-- Sayılar `js/woc.js` içindedir: `SAYFA_KATI`, `KUSATMA_HIZI`, `SON_HAMLE`, `turSiniri`.
+- Sayılar `woc/js/oyun.js` içindedir: `SAYFA_KATI`, `KUSATMA_HIZI`, `SON_HAMLE`, `turSiniri`.
 
 **Şanslı mod** ve ortak kurallar:
 
 - Herkes çapraz köşelerde 10 × 10 = 100 kareyle başlar. Zarda büyük atan başlar, eşitse yeniden atılır.
 - Sırası gelen, 99 sayfalık kitaptan bir sayfa açar ve son rakamına bakıp karar verir:
-  - **Dur:** Rakamın 2 katı kadar kareyi garanti alır (`js/woc.js` içindeki `DUR_KATI`).
+  - **Dur:** Rakamın 2 katı kadar kareyi garanti alır (`woc/js/oyun.js` içindeki `DUR_KATI`).
   - **Devam et:** İkinci sayfayı açar. İlk rakamdan ikinci rakam çıkarılır.
 - Sonuç artıysa 10 katı kadar kare alınır. Eksiyse 10 katı kadar kare kaybedilir ve silinecek kareleri oyuncu seçer.
   Bir turda en fazla karelerin yarısı kaybedilir, yani kimse sadece kötü sayı yüzünden elenmez.
-- Bütün sayfa çiftlerinin 3'te 1'i eksi sonuç verir (`js/woc.js` içindeki `KAYIP_ORANI`). İlk rakam küçükse eksi ihtimali artar.
+- Bütün sayfa çiftlerinin 3'te 1'i eksi sonuç verir (`woc/js/oyun.js` içindeki `KAYIP_ORANI`). İlk rakam küçükse eksi ihtimali artar.
 - Sadece kendi karelerine kenardan komşu kareler alınabilir. Boş kare de düşman karesi de 1 hamledir.
 - Bölünen ülkenin kopan parçası kaybedilmez. Hiç karesi kalmayan elenir.
 - Sol tık (telefonda dokunma) kare alır. Sağ tık, o tur koyulan kareyi siler ve hamleyi geri verir.
@@ -104,8 +105,17 @@ Kareli defterde oynanan ülke savaşı. Şimdilik aynı cihazda 2 kişilik; 4 ve
 - O tur silinen karelerin soluk izi, tur bitene kadar haritada kalır.
 - İki harita var: küçük (21 × 30) ve tam defter (42 × 60).
 - Yarım kalan oyun kendiliğinden saklanır.
-- Zar kâğıdın ortasında, kitap kenarında durur; ikisi de dokununca çalışır. Animasyon süreleri `js/woc.js` içindedir.
+- Zar kâğıdın ortasında, kitap kenarında durur; ikisi de dokununca çalışır. Animasyon süreleri `woc/js/oyun.js` içindedir.
   Değiştirirsen `css/style.css` içindeki karşılıklarını da değiştir.
+
+**Ekran:**
+
+- Sıran gelince rakibinin son hamlesi sarı çerçeveyle görünür, sayfanı açınca kaybolur.
+- Harita iki parmakla ya da 🔍 düğmesiyle yakınlaşır (bilgisayarda Ctrl + tekerlek). Sıra değişince tamamı görünür.
+- **Silgi** düğmesi, sağ tıkın telefondaki karşılığıdır.
+- Oyun bitince tur tur kare sayısı grafiği, en çok kare alınan tur ve en büyük kuşatma görünür.
+- Galibiyet skoru iki mod için ayrı tutulur, oyunla birlikte saklanır.
+- Oyuncu adı ve rengi seçilebilir. Aynı renk ya da birbirine çok benzeyen mavi ile mor birlikte seçilemez.
 
 ### War of Countries Online (`woc/` klasörü)
 
@@ -115,7 +125,10 @@ GNLK'den ayrı, linkle oynanan sürüm. Yerelde: http://localhost:8765/woc/index
 - Hamleler ücretsiz, herkese açık MQTT aktarıcılarından **şifreli** geçer (`woc/js/online.js` içindeki `AKTARICILAR`).
   Anahtar linkin `#` sonrasındadır; linki bilen herkes odaya girebilir, linki sadece arkadaşına gönder.
 - Oyun iki cihazda da saklanır; sayfa yenilense ya da internet kopsa kaldığı yerden sürer.
-- Kurallar `js/woc.js`'ten kopyalandı: bir kuralı değiştirirsen `woc/js/oyun.js`'te de değiştir.
+- Oyunun kodu ve görünümü GNLK ile ortaktır (`woc/js/oyun.js`, `woc/css/woc.css`), bir kere değiştirmek yeter.
+  Sayfadaki düğmeler ayrıdır: yeni bir düğme eklersen hem `index.html`'e hem `woc/index.html`'e koy.
+- İnternete sadece `woc/` klasörünü koymak yeter, GNLK'yi yüklemek gerekmez.
+- Herkes sadece kendi adını ve rengini, sıra kendisindeyken (ya da oyun bitince) değiştirebilir.
 
 ## Güvenlik önlemleri
 
@@ -129,7 +142,7 @@ GNLK'den ayrı, linkle oynanan sürüm. Yerelde: http://localhost:8765/woc/index
 ## Değişiklik yaparken
 
 - Bir dosyayı değiştirince tarayıcıda sayfayı yenile (F5). Görünmezse **Ctrl+F5**.
-- Uygulama dosyalarını her değiştirdiğinde `sw.js` içindeki `ONBELLEK` sayısını (şu an `gunlugum-v20`) ve
+- Uygulama dosyalarını her değiştirdiğinde `sw.js` içindeki `ONBELLEK` sayısını (şu an `gunlugum-v21`) ve
   `js/app.js` içindeki `SURUM` değerini artır, yoksa telefonda eski sürüm kalabilir.
 - Yeni bir `js` dosyası eklersen `sw.js` içindeki `DOSYALAR` listesine de yaz, yoksa internetsiz çalışmayabilir.
 - Gerçek verilerine dokunmadan denemek için sunucuyu başka portta aç:
@@ -157,6 +170,7 @@ GNLK'den ayrı, linkle oynanan sürüm. Yerelde: http://localhost:8765/woc/index
 
 | Sürüm | Tarih | Değişiklik |
 |---|---|---|
+| 0.13.0 | 29 Aralık 2026 | War of Countries: rakibin son hamlesi, yakınlaştırma, silgi, oyun sonu özeti, galibiyet skoru, oyuncu adı ve rengi; kod online sürümle ortak |
 | 0.12.0 | 28 Aralık 2026 | War of Countries eklendi (aynı cihazda 2 kişilik) |
 | 0.11.2 | 19 Aralık 2026 | Hafıza Kartları: sesler 0,5 saniyeye indi, yanlış eşte titreme ve kilit geldi |
 | 0.11.1 | 19 Aralık 2026 | Hafıza Kartları: eşleşme sesleri 1 saniye geciktirildi |

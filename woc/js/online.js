@@ -57,10 +57,7 @@ const Online = {
   /* ---------- Aynı cihazda iki kişi ---------- */
   yerelOyna() {
     this.goster("oyun");
-    Woc.kaydet = () => Depo.yaz("yerel", Woc.paket());
-    const kayit = Depo.oku("yerel", null);
-    if (Woc.gecerliMi(kayit)) Woc.yukle(kayit);
-    else Woc.yeniOyun("kucuk");
+    Woc.yerelAc("yerel");
   },
 
   /* ---------- Oda ---------- */
@@ -91,9 +88,9 @@ const Online = {
 
     Woc.izinli = () => this.izinli();
     Woc.kaydet = () => this.degisti();
+    Woc.benimMi = (n) => n === this.rol; // Herkes sadece kendi adını ve rengini değiştirir
     this.al("ayarlar").classList.toggle("gizli", this.rol !== 0);
     this.al("baglanti").classList.remove("gizli");
-    this.al("kimim").textContent = `Sen ${Woc.OYUNCULAR[this.rol].ad}`;
     this.al("oda-link").value = location.href;
     this.al("oda-link").addEventListener("focus", (e) => e.target.select());
     this.al("kopyala").addEventListener("click", () => this.kopyala());
@@ -159,7 +156,7 @@ const Online = {
     this.al("paylas-kutu").classList.toggle("gizli", this.rol !== 0);
     this.al("yerine-gec").classList.toggle("gizli", !this.doluMu());
     const [baslik, yazi] = this.doluMu()
-      ? ["Bu oda dolu", "Kırmızı başka bir cihazda ya da tarayıcıda açık. O sensen buradan devam edebilirsin."]
+      ? ["Bu oda dolu", `${Woc.OYUNCULAR[1].ad} başka bir cihazda ya da tarayıcıda açık. O sensen buradan devam edebilirsin.`]
       : this.rol === 0
         ? ["Oda hazır", "Linki arkadaşına gönder. O girince oyun kendiliğinden başlar."]
         : ["Odaya giriliyor…", "Uzun sürerse arkadaşından oyun sayfasını açmasını iste."];
@@ -314,6 +311,7 @@ const Online = {
   // Sıra bana geçince ses çıkar ve sekme başlığı değişir
   siraYaz() {
     if (!Woc.o) return;
+    if (this.rol !== null) this.al("kimim").textContent = `Sen ${Woc.OYUNCULAR[this.rol].ad}`;
     const bende = this.izinli() && Woc.o.asama !== "bitti";
     if (bende && this.siraBendeydi === false) Ses.sira();
     this.siraBendeydi = bende;

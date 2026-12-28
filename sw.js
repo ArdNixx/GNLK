@@ -5,7 +5,7 @@
    yoksa telefonda eski sürüm görünmeye devam eder.
    ============================================================ */
 
-const ONBELLEK = "gunlugum-v20";
+const ONBELLEK = "gunlugum-v21";
 
 // Uygulamanın içindeki yazı tipleri (css/yazitipleri.css bunları kullanır)
 const YAZI_TIPLERI = [
@@ -37,7 +37,8 @@ const DOSYALAR = [
   "js/xox.js",
   "js/yazitura.js",
   "js/hafiza.js",
-  "js/woc.js",
+  "woc/js/oyun.js",
+  "woc/css/woc.css",
   "js/oyunlar.js",
   "js/ayarlar.js",
   "js/app.js",
