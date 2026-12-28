@@ -221,9 +221,9 @@
       <div id="oyun-woc" class="oyun gizli">
         <div id="woc-govde">
           <div class="woc-skor">
-            <div class="woc-mavi"><span id="woc-ad-1">Mavi</span> <strong id="woc-skor-1">100</strong></div>
+            <div><span id="woc-ad-1"></span> <strong id="woc-skor-1">100</strong></div>
             <div class="woc-cubuk" aria-hidden="true"><div id="woc-cubuk-1"></div></div>
-            <div class="woc-kirmizi"><strong id="woc-skor-2">100</strong> <span id="woc-ad-2">Kırmızı</span></div>
+            <div><strong id="woc-skor-2">100</strong> <span id="woc-ad-2"></span></div>
           </div>
 
           <!-- Taktik modu: iki oyuncunun kalan sayfaları -->
@@ -241,6 +241,8 @@
             </div>
             <button id="woc-yakin" class="buton kucuk woc-yakin" title="Yakınlaştır">🔍</button>
           </div>
+          <!-- Son hamlede ne oldu (haberYaz) -->
+          <div id="woc-haber" class="woc-haber" aria-live="polite"></div>
 
           <!-- Tahta woc/js/oyun.js tarafından çizilir -->
           <div id="woc-tahta-kutu" class="woc-tahta-kutu">
@@ -287,7 +289,7 @@
             <button id="woc-seri-sifirla" class="buton kucuk">Skoru sıfırla</button>
           </div>
           <details class="kart woc-kisiler">
-            <summary>Oyuncu adı ve rengi</summary>
+            <summary>Ülkeler ve oyuncu adları</summary>
             <div id="woc-kisiler"></div>
           </details>
 
@@ -295,6 +297,7 @@
             <summary>Nasıl oynanır?</summary>
             <!-- Seçili modun kuralları görünür (woc/js/oyun.js → ellerCiz) -->
             <ul class="woc-kural" data-mod="taktik">
+              <li>Zar atmadan önce “Ülkeni seç” ile ülkeni seç. Ülkeler sadece ad, bayrak ve renk olarak farklıdır, güçleri eşittir.</li>
               <li>Zarda büyük atan başlar. Oyundaki tek şans budur.</li>
               <li>İkinizin de elinde 1'den 9'a kadar sayfalar var. Sıran gelince birini seçersin ve 5 katı kadar kare alırsın: 7. sayfa 35 kare eder.</li>
               <li>Kullandığın sayfa gider. Dokuzu da bitince hepsi geri gelir. Kimde hangi sayfaların kaldığı üstte yazar.</li>
@@ -307,6 +310,7 @@
               <li>Haritayı iki parmakla yakınlaştırıp kaydır ya da 🔍 düğmesine bas. Bilgisayarda Ctrl ile tekerleği çevir, yakındayken tekerlek haritayı kaydırır.</li>
             </ul>
             <ul class="woc-kural gizli" data-mod="sans">
+              <li>Zar atmadan önce “Ülkeni seç” ile ülkeni seç. Ülkeler sadece ad, bayrak ve renk olarak farklıdır, güçleri eşittir.</li>
               <li>Zarda büyük atan başlar. Rakibinin bütün karelerini yok eden kazanır.</li>
               <li>Sıran gelince kenardaki kitaba dokunup bir sayfa açar, son rakamına bakarsın. Sonra karar verirsin:</li>
               <li><b>Dur:</b> Rakamın 2 katı kadar kareyi garanti alırsın. 6 geldiyse 12 kare.</li>
@@ -394,6 +398,7 @@
   <script src="js/xox.js"></script>
   <script src="js/yazitura.js"></script>
   <script src="js/hafiza.js"></script>
+  <script src="woc/js/ulkeler.js"></script>
   <script src="woc/js/oyun.js"></script>
   <script src="js/oyunlar.js"></script>
   <script src="js/ayarlar.js"></script>

@@ -3,8 +3,8 @@
 
    - Oda linki: ...#oda=<oda adı>.<anahtar>
      "#" sonrası hiçbir sunucuya gönderilmez; anahtarı sadece linki bilen görür.
-   - Odayı kuran Mavi, linke ilk giren Kırmızı olur. Sonradan gelen "oda dolu" görür,
-     isterse Kırmızı'nın yerine geçer (ör. arkadaşın linki başka tarayıcıda açtıysa).
+   - Odayı kuran birinci, linke ilk giren ikinci oyuncu olur. Sonradan gelen "oda dolu" görür,
+     isterse ikinci oyuncunun yerine geçer (ör. arkadaşın linki başka tarayıcıda açtıysa).
    - Her değişiklikten sonra oyunun tamamı şifrelenip aktarıcıya konur (saklı mesaj).
      Her halin bir sıra numarası (v) var, iki taraf da en yükseğini kabul eder.
      Bu yüzden sayfa yenilense, bağlantı kopsa bile oyun kaldığı yerden sürer.
@@ -17,7 +17,7 @@ const Online = {
   NABIZ: 15000, // Kaç ms'de bir "buradayım" denir
   YOK_SAY: 80000, // Bu kadar süre ses çıkmazsa arkadaş çevrimdışı sayılır
 
-  rol: null, // 0 = Mavi (odayı kuran), 1 = Kırmızı
+  rol: null, // 0 = odayı kuran, 1 = linkle gelen
   hal: null, // { v, y: yazan, konuk, o: oyun }
   kuyruk: [],
   sonNabiz: 0,
@@ -79,7 +79,7 @@ const Online = {
     this.anahtar = await crypto.subtle.importKey("raw", ham, "AES-GCM", false, ["encrypt", "decrypt"]);
     Depo.yaz("sonOda", location.hash);
 
-    // Bu cihaz bu odada kim? Odayı kurduysa kayıtlıdır, linkle geldiyse Kırmızı'dır
+    // Bu cihaz bu odada kim? Odayı kurduysa kayıtlıdır, linkle geldiyse ikinci oyuncudur
     const kayit = Depo.oku("oda." + oda, null) || { rol: 1, kimlik: yeniId(), hal: null };
     this.rol = kayit.rol;
     this.kimlik = kayit.kimlik;
@@ -88,7 +88,7 @@ const Online = {
 
     Woc.izinli = () => this.izinli();
     Woc.kaydet = () => this.degisti();
-    Woc.benimMi = (n) => n === this.rol; // Herkes sadece kendi adını ve rengini değiştirir
+    Woc.benimMi = (n) => n === this.rol; // Herkes sadece kendi adını ve ülkesini değiştirir
     this.al("ayarlar").classList.toggle("gizli", this.rol !== 0);
     this.al("baglanti").classList.remove("gizli");
     this.al("oda-link").value = location.href;
@@ -164,7 +164,7 @@ const Online = {
     this.al("bekleme-yazi").textContent = yazi;
   },
 
-  // Oda doluyken Kırmızı'nın yerine bu cihaz geçer, öbürü "oda dolu" görür
+  // Oda doluyken ikinci oyuncunun yerine bu cihaz geçer, öbürü "oda dolu" görür
   yerineGec() {
     if (!this.doluMu()) return;
     this.hal = { ...this.hal, v: this.hal.v + 1, y: 1, konuk: this.kimlik };

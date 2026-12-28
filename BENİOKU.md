@@ -42,6 +42,7 @@ Chrome/Edge'de adres çubuğundaki "Uygulamayı yükle" simgesiyle masaüstü uy
 | `js/yazitura.js` | Yazı Tura (her atış bağımsız, tam %50) |
 | `js/hafiza.js` | Hafıza Kartları (kolay / orta / zor, rekorlar) |
 | `woc/js/oyun.js` | War of Countries'in kuralları ve ekranı. GNLK ve online sürüm ortak kullanır |
+| `woc/js/ulkeler.js` | Seçilebilen ülkeler, renkleri ve bayrak çizimleri (ortak) |
 | `woc/css/woc.css` | War of Countries'in görünümü (yine ortak) |
 | `js/ses.js` | Sesler: düğme tıklaması, oyun sesleri, ses seviyesi (dosyasız, o anda üretilir) |
 | `js/ayarlar.js` | Yedek alma, yedekten yükleme (birleştir / değiştir) |
@@ -115,20 +116,25 @@ Kareli defterde oynanan ülke savaşı. Şimdilik aynı cihazda 2 kişilik; 4 ve
 - **Silgi** düğmesi, sağ tıkın telefondaki karşılığıdır.
 - Oyun bitince tur tur kare sayısı grafiği, en çok kare alınan tur ve en büyük kuşatma görünür.
 - Galibiyet skoru iki mod için ayrı tutulur, oyunla birlikte saklanır.
-- Oyuncu adı ve rengi seçilebilir. Aynı renk ya da birbirine çok benzeyen mavi ile mor birlikte seçilemez.
+- Zar atmadan önce **Ülkeni seç** düğmesiyle 12 ülkeden biri seçilir, istenirse oyuncu adı da yazılır.
+  Ülkeler sadece ad, bayrak ve renk olarak farklıdır, güçleri eşittir. İki oyuncu aynı ülkeyi seçemez.
+- Rengi ülke belirler. İki ülkenin rengi aynıysa ya da çok benziyorsa (mavi ile mor) ikinci oyuncu ülkesinin yedek rengini alır.
+- Bayrak ve ülke adı toprağın en geniş yerinde durur, toprak büyüdükçe büyür.
+- Haritanın üstündeki satır son hamleyi yazar: “Türkiye, Almanya'dan 12 kare aldı”.
+- Yeni ülke eklemek için `woc/js/ulkeler.js` içindeki listeye bir satır yazmak yeter.
 
 ### War of Countries Online (`woc/` klasörü)
 
 GNLK'den ayrı, linkle oynanan sürüm. Yerelde: http://localhost:8765/woc/index.html
 
-- Oda kuran Mavi olur, linke ilk giren Kırmızı. Hesap ve kendi sunucumuz yok.
+- Oda kuran birinci oyuncu olur, linke ilk giren ikinci. Hesap ve kendi sunucumuz yok.
 - Hamleler ücretsiz, herkese açık MQTT aktarıcılarından **şifreli** geçer (`woc/js/online.js` içindeki `AKTARICILAR`).
   Anahtar linkin `#` sonrasındadır; linki bilen herkes odaya girebilir, linki sadece arkadaşına gönder.
 - Oyun iki cihazda da saklanır; sayfa yenilense ya da internet kopsa kaldığı yerden sürer.
-- Oyunun kodu ve görünümü GNLK ile ortaktır (`woc/js/oyun.js`, `woc/css/woc.css`), bir kere değiştirmek yeter.
+- Oyunun kodu ve görünümü GNLK ile ortaktır (`woc/js/oyun.js`, `woc/js/ulkeler.js`, `woc/css/woc.css`), bir kere değiştirmek yeter.
   Sayfadaki düğmeler ayrıdır: yeni bir düğme eklersen hem `index.html`'e hem `woc/index.html`'e koy.
 - İnternete sadece `woc/` klasörünü koymak yeter, GNLK'yi yüklemek gerekmez.
-- Herkes sadece kendi adını ve rengini, sıra kendisindeyken (ya da oyun bitince) değiştirebilir.
+- Herkes sadece kendi adını ve ülkesini, sıra kendisindeyken (ya da oyun bitince) değiştirebilir.
 
 ## Güvenlik önlemleri
 
@@ -142,7 +148,7 @@ GNLK'den ayrı, linkle oynanan sürüm. Yerelde: http://localhost:8765/woc/index
 ## Değişiklik yaparken
 
 - Bir dosyayı değiştirince tarayıcıda sayfayı yenile (F5). Görünmezse **Ctrl+F5**.
-- Uygulama dosyalarını her değiştirdiğinde `sw.js` içindeki `ONBELLEK` sayısını (şu an `gunlugum-v21`) ve
+- Uygulama dosyalarını her değiştirdiğinde `sw.js` içindeki `ONBELLEK` sayısını (şu an `gunlugum-v22`) ve
   `js/app.js` içindeki `SURUM` değerini artır, yoksa telefonda eski sürüm kalabilir.
 - Yeni bir `js` dosyası eklersen `sw.js` içindeki `DOSYALAR` listesine de yaz, yoksa internetsiz çalışmayabilir.
 - Gerçek verilerine dokunmadan denemek için sunucuyu başka portta aç:
@@ -170,6 +176,7 @@ GNLK'den ayrı, linkle oynanan sürüm. Yerelde: http://localhost:8765/woc/index
 
 | Sürüm | Tarih | Değişiklik |
 |---|---|---|
+| 0.14.0 | 29 Aralık 2026 | War of Countries: ülke seçimi, haritada bayrak ve ülke adı, savaş haberleri |
 | 0.13.0 | 29 Aralık 2026 | War of Countries: rakibin son hamlesi, yakınlaştırma, silgi, oyun sonu özeti, galibiyet skoru, oyuncu adı ve rengi; kod online sürümle ortak |
 | 0.12.0 | 28 Aralık 2026 | War of Countries eklendi (aynı cihazda 2 kişilik) |
 | 0.11.2 | 19 Aralık 2026 | Hafıza Kartları: sesler 0,5 saniyeye indi, yanlış eşte titreme ve kilit geldi |
