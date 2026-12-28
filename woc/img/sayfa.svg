@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 272" width="600" height="816" preserveAspectRatio="none">
+<!-- Kitabın iç sayfası: eskimiş kâğıt, süslü çerçeve ve eski harita çizimi -->
+<defs>
+<radialGradient id="k" cx=".5" cy=".45" r=".78"><stop offset="0" stop-color="#f8edcd"/><stop offset=".65" stop-color="#ecdcb1"/><stop offset="1" stop-color="#bf9f66"/></radialGradient>
+<filter id="t" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="4" seed="9"/><feColorMatrix values="0 0 0 0 .45  0 0 0 0 .3  0 0 0 0 .1  0 0 0 1.3 -.55"/></filter>
+</defs>
+<rect width="200" height="272" fill="url(#k)"/><rect width="200" height="272" filter="url(#t)" opacity=".5"/>
+<g fill="none" stroke="#6d4a1d"><rect x="14" y="14" width="172" height="244" stroke-width="2"/><rect x="19" y="19" width="162" height="234" stroke-width=".8"/>
+<path d="M14 40Q40 40 40 14M186 40Q160 40 160 14M14 232Q40 232 40 258M186 232Q160 232 160 258" stroke-width="1.4"/></g>
+<g stroke="#6d4a1d" stroke-opacity=".55" stroke-width="2.2"><path d="M34 44H166"/><path d="M34 53H160"/><path d="M34 62H166"/><path d="M34 71H132"/></g>
+<g fill="none" stroke="#6d4a1d" stroke-opacity=".6"><rect x="34" y="82" width="132" height="82"/>
+<path d="M34 110Q58 98 70 112T104 108Q112 128 96 136T60 142Q44 150 34 146M166 96Q142 92 134 106T146 132Q152 148 166 144" stroke-width="1.6" fill="#8a6428" fill-opacity=".2"/>
+<path d="M67 82V164M100 82V164M133 82V164M34 109H166M34 137H166" stroke-opacity=".35" stroke-width=".8"/>
+<path d="M62 124Q90 152 122 146T152 118" stroke="#9c2a1c" stroke-width="2" stroke-dasharray="6 4"/><path d="M146 114l12 9M158 113l-11 11" stroke="#9c2a1c" stroke-width="2.4"/></g>
+</svg>

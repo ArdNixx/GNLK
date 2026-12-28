@@ -245,7 +245,7 @@ const Online = {
         this.yayinla();
         this.ekranSec();
         this.siraYaz();
-        Ses.sira();
+        Efekt.sira();
         bildir("Arkadaşın geldi!");
       } else if (this.hal.konuk !== k) return this.yayinla(); // Üçüncü kişi: dolu olduğunu görsün
     }
@@ -313,7 +313,7 @@ const Online = {
     if (!Woc.o) return;
     if (this.rol !== null) this.al("kimim").textContent = `Sen ${Woc.OYUNCULAR[this.rol].ad}`;
     const bende = this.izinli() && Woc.o.asama !== "bitti";
-    if (bende && this.siraBendeydi === false) Ses.sira();
+    if (bende && this.siraBendeydi === false) Efekt.sira();
     this.siraBendeydi = bende;
     document.title = (bende ? "● Sıra sende - " : "") + "War of Countries";
   },

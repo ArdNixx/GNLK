@@ -219,17 +219,25 @@
 
       <!-- ---------- WAR OF COUNTRIES ---------- -->
       <div id="oyun-woc" class="oyun gizli">
-        <div id="woc-govde">
-          <div class="woc-skor">
-            <div><span id="woc-ad-1"></span> <strong id="woc-skor-1">100</strong></div>
-            <div class="woc-cubuk" aria-hidden="true"><div id="woc-cubuk-1"></div></div>
-            <div><strong id="woc-skor-2">100</strong> <span id="woc-ad-2"></span></div>
+        <div id="woc-govde" class="woc-tema">
+          <!-- Üst panel: iki ülkenin bayrağı ve kare sayısı, ortada tur -->
+          <div class="woc-ust">
+            <div class="woc-taraf">
+              <span id="woc-ad-1" class="woc-arma" role="img"></span>
+              <div class="woc-sayi"><strong id="woc-skor-1">100</strong><small></small></div>
+            </div>
+            <div class="woc-tur"><small>Tur</small><b id="woc-tur">1</b></div>
+            <div class="woc-taraf sag">
+              <span id="woc-ad-2" class="woc-arma" role="img"></span>
+              <div class="woc-sayi"><strong id="woc-skor-2">100</strong><small></small></div>
+            </div>
           </div>
+          <div class="woc-cubuk" aria-hidden="true"><div id="woc-cubuk-1"></div></div>
 
-          <!-- Taktik modu: iki oyuncunun kalan sayfaları -->
+          <!-- Taktik modu: iki oyuncunun kalan sayfaları, küçük kartlar halinde -->
           <div id="woc-eller" class="woc-eller gizli"></div>
 
-          <!-- Başta iki zar, sonra kitaptan açılan iki sayfa -->
+          <!-- Emir paneli: başta iki zar, sonra kitaptan açılan sayfalar ve kalan hamle -->
           <div class="woc-panel">
             <div class="woc-kitap">
               <span id="woc-sayfa-1" class="woc-sayfa">?</span>
@@ -238,8 +246,11 @@
             <div class="woc-yazi" aria-live="polite">
               <strong id="woc-durum"></strong>
               <small id="woc-hesap"></small>
+              <div class="woc-hak" aria-hidden="true"><div id="woc-hak"></div></div>
             </div>
-            <button id="woc-yakin" class="buton kucuk woc-yakin" title="Yakınlaştır">🔍</button>
+            <button id="woc-yakin" class="buton kucuk woc-yakin" title="Yakınlaştır">
+              <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M12.8 12.8 17.5 17.5"/></svg>
+            </button>
           </div>
           <!-- Son hamlede ne oldu (haberYaz) -->
           <div id="woc-haber" class="woc-haber" aria-live="polite"></div>
@@ -265,7 +276,7 @@
             <!-- Taktik modunda seçilecek 9 sayfa buraya eklenir -->
             <div id="woc-el" class="woc-el gizli"></div>
             <button id="woc-geri" class="buton">↶ Geri al</button>
-            <button id="woc-silgi" class="buton woc-silgi gizli" aria-pressed="false">🧽 Silgi</button>
+            <button id="woc-silgi" class="buton woc-silgi gizli" aria-pressed="false">Silgi</button>
             <button id="woc-dur" class="buton gizli"></button>
             <button id="woc-ana" class="buton ana woc-ana"></button>
           </div>
@@ -274,8 +285,8 @@
           <div id="woc-ozet" class="kart woc-ozet gizli"></div>
 
           <div class="filtreler woc-ayar">
-            <button class="filtre woc-mod" data-mod="taktik">🧠 Taktik</button>
-            <button class="filtre woc-mod" data-mod="sans">🎲 Şanslı</button>
+            <button class="filtre woc-mod" data-mod="taktik">Taktik</button>
+            <button class="filtre woc-mod" data-mod="sans">Şanslı</button>
           </div>
           <div class="filtreler">
             <button class="filtre woc-boy" data-boy="kucuk">Küçük harita</button>
@@ -307,7 +318,7 @@
               <li>Rakibinin bütün karelerini alan kazanır. Kimse yok olmazsa oyun küçük haritada 18, tam defterde 27 tur sürer. En sonda, oyuna başlayan 15 karelik bir hamle daha yapar ve çok karesi olan kazanır.</li>
               <li>Kareleri dokunarak (bilgisayarda sol tıkla) ya da sürükleyerek boya. Sağ tık, bu tur koyduğun kareyi siler. Telefonda “Silgi”yi açıp kareye dokun ya da “Geri al” ile son çizgini geri al.</li>
               <li>Sıran gelince rakibinin son hamlesi sarı çerçeveyle görünür, sayfanı açınca kaybolur.</li>
-              <li>Haritayı iki parmakla yakınlaştırıp kaydır ya da 🔍 düğmesine bas. Bilgisayarda Ctrl ile tekerleği çevir, yakındayken tekerlek haritayı kaydırır.</li>
+              <li>Haritayı iki parmakla yakınlaştırıp kaydır ya da büyüteç düğmesine bas. Bilgisayarda Ctrl ile tekerleği çevir, yakındayken tekerlek haritayı kaydırır.</li>
             </ul>
             <ul class="woc-kural gizli" data-mod="sans">
               <li>Zar atmadan önce “Ülkeni seç” ile ülkeni seç. Ülkeler sadece ad, bayrak ve renk olarak farklıdır, güçleri eşittir.</li>
@@ -323,7 +334,7 @@
               <li>Kareleri dokunarak (bilgisayarda sol tıkla) ya da sürükleyerek boya.</li>
               <li>Bilgisayarda sağ tık, bu tur koyduğun kareyi siler ve hamleni geri verir. Silinen karelerin soluk izi turu bitirene kadar görünür. Telefonda “Silgi”yi açıp kareye dokun ya da “Geri al” ile son çizgini geri al.</li>
               <li>Sıran gelince rakibinin son hamlesi sarı çerçeveyle görünür, sayfanı açınca kaybolur.</li>
-              <li>Haritayı iki parmakla yakınlaştırıp kaydır ya da 🔍 düğmesine bas. Bilgisayarda Ctrl ile tekerleği çevir, yakındayken tekerlek haritayı kaydırır.</li>
+              <li>Haritayı iki parmakla yakınlaştırıp kaydır ya da büyüteç düğmesine bas. Bilgisayarda Ctrl ile tekerleği çevir, yakındayken tekerlek haritayı kaydırır.</li>
             </ul>
           </details>
         </div>
@@ -398,6 +409,7 @@
   <script src="js/xox.js"></script>
   <script src="js/yazitura.js"></script>
   <script src="js/hafiza.js"></script>
+  <script src="woc/js/efektler.js"></script>
   <script src="woc/js/ulkeler.js"></script>
   <script src="woc/js/oyun.js"></script>
   <script src="js/oyunlar.js"></script>
