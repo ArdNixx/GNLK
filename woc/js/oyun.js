@@ -64,32 +64,19 @@ const Woc = {
 
   // Haritada boş kare 0, oyuncuların kareleri 1, 2... diye tutulur (OYUNCULAR sırası + 1)
   get OYUNCULAR() {
-    const kisiler = (this.o && this.o.oyuncular) || this.ILK_OYUNCULAR;
-    const ilkRenk = ULKELER[kisiler[0].ulke].renk;
-    return kisiler.map(({ ad, ulke }, n) => {
-      const u = ULKELER[ulke];
-      // İki ülkenin rengi benziyorsa ikinci oyuncu ülkesinin yedek rengini alır
-      return { ...this.RENKLER[n && !this.renkUyarMi(u.renk, ilkRenk) ? u.yedek : u.renk], ulke, ad: u.ad, den: u.den, kisi: ad };
+    return ((this.o && this.o.oyuncular) || this.ILK_OYUNCULAR).map(({ ulke }) => {
+      const { ad, den, renk } = ULKELER[ulke];
+      return { ulke, ad, den, renk, koyu: this.koyult(renk) };
     });
   },
-  // ad: oyuncunun kendi adı (boş olabilir)
-  ILK_OYUNCULAR: [{ ad: "", ulke: "turkiye" }, { ad: "", ulke: "almanya" }],
-  AD_UZUNLUK: 12,
-
-  // Ülkelerin kullandığı renkler (js/ulkeler.js). Renk körleri de ayırt edebilsin diye ölçülerek seçildi
-  RENKLER: {
-    mavi: { renk: "#3d70ad", koyu: "#162c47" },
-    kirmizi: { renk: "#a8322f", koyu: "#43100e" },
-    turkuaz: { renk: "#4a9d8c", koyu: "#163d35" },
-    hardal: { renk: "#d0a23e", koyu: "#543c0d" },
-    mor: { renk: "#7f4f9e", koyu: "#321a42" },
+  // Ülkenin sınır çizgisi: renginin koyusu
+  koyult(renk) {
+    return "#" + [1, 3, 5].map((i) => Math.round(parseInt(renk.slice(i, i + 2), 16) * 0.4).toString(16).padStart(2, "0")).join("");
   },
+  ILK_OYUNCULAR: [{ ulke: "turkiye" }, { ulke: "almanya" }],
+
   // 0.14'ten önce ülke yoktu, oyuncu renk seçerdi. O oyunlarda aynı renkteki ülke gelir
   ESKI_RENK: { mavi: "fransa", kirmizi: "turkiye", turkuaz: "italya", hardal: "almanya", mor: "ingiltere" },
-  // Aynı renk ya da birbirine çok benzeyen mavi ile mor yan yana olmaz
-  renkUyarMi(a, b) {
-    return a !== b && [a, b].sort().join() !== "mavi,mor";
-  },
 
   SAYIM_SINIRI: 2000, // Özet grafiği için en fazla kaç sayı saklansın (Şanslı modda oyun çok uzayabilir)
   EN_YAKIN: 4, // Harita en fazla kaç kat yakınlaşsın
@@ -98,7 +85,7 @@ const Woc = {
     const al = (ad) => document.getElementById("woc-" + ad);
     this.el = {
       oyun: al("govde"), durum: al("durum"), hesap: al("hesap"), tahta: al("tahta"), kutu: al("tahta-kutu"), sahne: al("sahne"),
-      eller: al("eller"), el: al("el"),
+      el: al("el"),
       zar: al("zar"), kup: al("kup"), cilt: al("cilt"),
       ana: al("ana"), geri: al("geri"), dur: al("dur"), sayfalar: [al("sayfa-1"), al("sayfa-2")],
       skorlar: [al("skor-1"), al("skor-2")], cubuk: al("cubuk-1"),
@@ -165,7 +152,7 @@ const Woc = {
   // Her değişiklikten sonra çağrılır
   kaydet() {},
 
-  // Bu cihazdaki kişi, n. oyuncunun adını ve ülkesini değiştirebilir mi?
+  // Bu cihazdaki kişi, n. oyuncunun ülkesini değiştirebilir mi?
   benimMi() {
     return true;
   },
@@ -208,7 +195,7 @@ const Woc = {
     const o = this.o;
     o.bas ||= o.kareler.join("");
     o.oyuncular ||= structuredClone(this.ILK_OYUNCULAR);
-    o.oyuncular = o.oyuncular.map(({ ad, ulke, renk }) => ({ ad, ulke: ulke || this.ESKI_RENK[renk] }));
+    o.oyuncular = o.oyuncular.map(({ ulke, renk }) => ({ ad: "", ulke: ulke || this.ESKI_RENK[renk] })); // ad: açık kalmış eski sayfalar bekliyor
     o.seri ||= { taktik: [0, 0, 0], sans: [0, 0, 0] }; // [1. oyuncu, 2. oyuncu, berabere]
     o.sayim ||= [this.kareSayisi(0), this.kareSayisi(1)]; // Her hamleden sonra iki oyuncunun kareleri, art arda
     o.rekor ||= { hamle: null, kusatma: null }; // [oyuncu, kare, tur]
@@ -232,7 +219,7 @@ const Woc = {
     this.yerler(sutun, satir).forEach(([c0, r0], n) => {
       for (let r = r0; r < r0 + this.ULKE; r++) for (let c = c0; c < c0 + this.ULKE; c++) kareler[r * sutun + c] = n + 1;
     });
-    const { seri, oyuncular } = this.o || {}; // Skor, adlar ve ülkeler yeni oyunda da kalır
+    const { seri, oyuncular } = this.o || {}; // Skor ve ülkeler yeni oyunda da kalır
     this.o = { seri, oyuncular, boy, mod, eller: this.yeniEller(), kareler, asama: "zar", sira: 0, zarlar: [], sayfalar: [], silinen: [], kalan: 0, tur: 1, hamleSayisi: 0, no: yeniId() };
     this.tamamla();
     this.gecmis = []; // Her çizgiden önceki harita (Geri al için)
@@ -263,8 +250,7 @@ const Woc = {
     const sayilar = (d, enCok) => Array.isArray(d) && d.length <= enCok && d.every((n) => Number.isInteger(n) && n >= 0);
     const rekorMu = (r) => r === null || (sayilar(r, 3) && r.length === 3 && r[0] < 2);
     const kisiMi = (y) =>
-      y && typeof y.ad === "string" && y.ad.length <= this.AD_UZUNLUK &&
-      (y.ulke === undefined ? Object.hasOwn(this.ESKI_RENK, y.renk) : Object.hasOwn(ULKELER, y.ulke));
+      y && (y.ulke === undefined ? Object.hasOwn(this.ESKI_RENK, y.renk) : Object.hasOwn(ULKELER, y.ulke));
     const ulkesi = (y) => y.ulke || this.ESKI_RENK[y.renk];
     const yeniler =
       !!b &&
@@ -921,7 +907,7 @@ const Woc = {
     if (genislik <= 0 || !this.o) return; // Oyun ekranı kapalı
     const { sutun, satir } = this.BOYLAR[this.o.boy];
     // Tahta, düğmelerle birlikte ekrana sığsın
-    const ustAlt = this.taktikMi() ? 420 : 396; // Haritanın üstünde ve altında kalan her şeyin boyu
+    const ustAlt = 396; // Haritanın üstünde ve altında kalan her şeyin boyu
     const kare = Math.max(7, Math.min(genislik / sutun, (window.innerHeight - ustAlt) / satir, 26));
     const en = Math.floor(kare * sutun), boy = Math.floor(kare * satir);
     const oran = window.devicePixelRatio || 1;
@@ -962,14 +948,12 @@ const Woc = {
       this.el.skorlar[n].closest(".woc-taraf").classList.toggle("sirada", n === o.sira);
     });
     this.OYUNCULAR.forEach((y, n) => {
-      const yer = this.el.adlar[n], anahtar = y.ulke + "|" + y.kisi;
-      if (yer.dataset.kim === anahtar) return;
-      yer.dataset.kim = anahtar;
+      const yer = this.el.adlar[n];
+      if (yer.dataset.ulke === y.ulke) return;
+      yer.dataset.ulke = y.ulke;
       yer.replaceChildren(Bayrak.yap(y.ulke, 54));
-      yer.title = y.ad;
-      yer.setAttribute("aria-label", y.ad);
-      const isim = this.el.skorlar[n].nextElementSibling; // Sayının altı: oyuncu adı, yoksa "kare"
-      isim.textContent = y.kisi || "kare";
+      yer.setAttribute("aria-label", y.ad + " bayrağı");
+      this.el.skorlar[n].nextElementSibling.textContent = y.ad; // Sayının altında ülkenin adı
     });
     this.el.haber.textContent = this.haberYaz();
     this.el.cubuk.style.background = this.OYUNCULAR[0].renk;
@@ -1028,29 +1012,14 @@ const Woc = {
     return o.sayfalar.length === 1 ? (o.sayfalar[0] % 10) * this.DUR_KATI : this.fark() * 10;
   },
 
-  // Taktik modu: seçilecek sayfalar (düğmelerin yerinde) ve iki oyuncuda kalanlar (üstte)
+  // Taktik modu: seçilecek sayfalar (düğmelerin yerinde)
   ellerCiz() {
-    const o = this.o, taktik = this.taktikMi();
-    const secim = taktik && o.asama === "kitap" && this.izinli();
+    const o = this.o;
+    const secim = this.taktikMi() && o.asama === "kitap" && this.izinli();
     this.el.el.classList.toggle("gizli", !secim);
     this.el.ana.classList.toggle("gizli", secim);
     if (secim) this.el.geri.classList.add("gizli");
     [...this.el.el.children].forEach((d) => (d.disabled = this.mesgul || !o.eller[o.sira].includes(Number(d.dataset.sayfa))));
-
-    this.el.eller.classList.toggle("gizli", !taktik);
-    this.el.eller.replaceChildren(
-      ...this.OYUNCULAR.map((oyuncu, n) => {
-        const satir = document.createElement("span");
-        satir.setAttribute("aria-label", `${oyuncu.ad}: kalan sayfalar ${o.eller[n].join(", ")}`);
-        for (let s = 1; s <= 9; s++) {
-          const rakam = document.createElement("i");
-          rakam.textContent = s;
-          rakam.classList.toggle("bitti", !o.eller[n].includes(s));
-          satir.append(rakam);
-        }
-        return satir;
-      })
-    );
     document.querySelectorAll(".woc-mod").forEach((d) => d.classList.toggle("secili", d.dataset.mod === o.mod));
     document.querySelectorAll(".woc-kural").forEach((u) => u.classList.toggle("gizli", u.dataset.mod !== o.mod));
   },
@@ -1069,7 +1038,7 @@ const Woc = {
     return `${ad} yerinde kaldı`;
   },
 
-  /* ---------- Skor, adlar ve ülkeler ---------- */
+  /* ---------- Skor ve ülkeler ---------- */
   ulkeSecimiAc() {
     const kutu = this.el.kisiler.closest("details");
     kutu.open = true;
@@ -1086,27 +1055,23 @@ const Woc = {
 
   kisileriKur() {
     this.kisi = [0, 1].map((n) => {
-      const satir = document.createElement("div"), ad = document.createElement("input");
+      const satir = document.createElement("div");
       satir.className = "woc-kisi";
       const baslik = document.createElement("b"), ulkeler = document.createElement("div");
       ulkeler.className = "woc-ulkeler";
-      ad.type = "text";
-      ad.maxLength = this.AD_UZUNLUK;
-      ad.autocomplete = "off";
-      ad.setAttribute("aria-label", `${n + 1}. oyuncunun adı`);
-      ad.addEventListener("change", () => this.kisiDegistir(n, { ad: ad.value.trim().slice(0, this.AD_UZUNLUK) }));
       const dugmeler = Object.entries(ULKELER).map(([anahtar, u]) => {
         const d = document.createElement("button");
         d.className = "woc-ulke";
         d.dataset.ulke = anahtar;
         d.setAttribute("aria-label", `${n + 1}. oyuncu: ${u.ad}`);
         d.append(Bayrak.yap(anahtar, 42), u.ad);
-        d.addEventListener("click", () => this.kisiDegistir(n, { ulke: anahtar }));
+        d.style.borderBottomColor = u.renk; // Haritadaki rengi
+        d.addEventListener("click", () => this.ulkeDegistir(n, anahtar));
         return d;
       });
       ulkeler.append(...dugmeler);
-      satir.append(baslik, ulkeler, ad);
-      return { satir, baslik, ad, dugmeler };
+      satir.append(baslik, ulkeler);
+      return { satir, baslik, dugmeler };
     });
     this.kisiNotu = document.createElement("small");
     this.el.kisiler.append(...this.kisi.map((k) => k.satir), this.kisiNotu);
@@ -1116,11 +1081,11 @@ const Woc = {
     return !this.mesgul && this.izinli() && this.benimMi(n);
   },
 
-  kisiDegistir(n, yeni) {
+  ulkeDegistir(n, ulke) {
     const { oyuncular } = this.o;
-    if (this.kisiDegisirMi(n) && (!yeni.ulke || yeni.ulke !== oyuncular[1 - n].ulke)) {
-      oyuncular[n] = { ...oyuncular[n], ...yeni };
-      if (yeni.ulke) Efekt.muhur();
+    if (this.kisiDegisirMi(n) && ulke !== oyuncular[1 - n].ulke) {
+      oyuncular[n].ulke = ulke;
+      Efekt.muhur();
       this.kaydet();
     }
     this.ciz();
@@ -1128,16 +1093,12 @@ const Woc = {
 
   kisileriCiz() {
     const { oyuncular, seri, mod } = this.o, [bir, iki] = this.OYUNCULAR, s = seri[mod];
-    const adi = (y) => (y.kisi ? `${y.ad} (${y.kisi})` : y.ad);
-    this.el.seri.textContent = `${this.taktikMi() ? "Taktik" : "Şanslı"} skoru: ${adi(bir)} ${s[0]} – ${s[1]} ${adi(iki)}, berabere ${s[2]}`;
+    this.el.seri.textContent = `${this.taktikMi() ? "Taktik" : "Şanslı"} skoru: ${bir.ad} ${s[0]} – ${s[1]} ${iki.ad}, berabere ${s[2]}`;
     this.el.sifirla.disabled = this.mesgul || !this.izinli() || !s.some(Boolean);
-    this.kisi.forEach(({ satir, baslik, ad, dugmeler }, n) => {
+    this.kisi.forEach(({ satir, baslik, dugmeler }, n) => {
       const acik = this.kisiDegisirMi(n);
       satir.classList.toggle("gizli", !this.benimMi(n));
-      ad.disabled = !acik;
       baslik.textContent = this.benimMi(1 - n) ? `${n + 1}. oyuncunun ülkesi` : "Senin ülken";
-      ad.placeholder = "Oyuncu adı (istersen)";
-      if (document.activeElement !== ad) ad.value = oyuncular[n].ad;
       dugmeler.forEach((d) => {
         const secili = d.dataset.ulke === oyuncular[n].ulke;
         d.classList.toggle("secili", secili);
@@ -1145,7 +1106,7 @@ const Woc = {
         d.disabled = !acik || d.dataset.ulke === oyuncular[1 - n].ulke;
       });
     });
-    this.kisiNotu.textContent = this.izinli() ? "Haritadaki renk ülkeye göre gelir. İki ülkenin rengi benzerse ikinci oyuncununki değişir." : "Sıra sana gelince değiştirebilirsin.";
+    this.kisiNotu.textContent = this.izinli() ? "Alttaki çizgi, ülkenin haritadaki rengi." : "Sıra sana gelince değiştirebilirsin.";
   },
 
   /* ---------- Oyun sonu özeti ---------- */
@@ -1219,7 +1180,9 @@ const Woc = {
     const imlec = ekle(svg, "line", { class: "imlec", y1: ust, y2: boy - alt, visibility: "hidden" });
     const noktalar = seriler.map((s, n) => {
       const renk = this.OYUNCULAR[n].renk;
-      ekle(svg, "polyline", { stroke: renk, points: s.map((d, j) => `${X(j).toFixed(1)},${Y(d).toFixed(1)}`).join(" ") });
+      const points = s.map((d, j) => `${X(j).toFixed(1)},${Y(d).toFixed(1)}`).join(" ");
+      ekle(svg, "polyline", { class: "hale", points }); // Koyu renkler koyu panelde kaybolmasın
+      ekle(svg, "polyline", { stroke: renk, points });
       ekle(svg, "text", { class: "deger", x: X(son) + 8, y: uc[n] + 4 }, s[son]);
       return ekle(svg, "circle", { r: 4, fill: renk, cx: X(son), cy: Y(s[son]) });
     });
@@ -1250,7 +1213,7 @@ const Woc = {
     });
   },
 
-  // Üstteki iki kutu: başta zarlar, sonra kitap sayfaları (son rakam vurgulu)
+  // Üstteki iki kutu: başta zarlar, sonra kitap sayfalarının oynanan (son) rakamı
   kutulariCiz() {
     const zar = ["zar", "basla"].includes(this.o.asama);
     this.el.sayfalar.forEach((kutu, n) => {
@@ -1259,10 +1222,9 @@ const Woc = {
       kutu.classList.toggle("kapali", deger === undefined);
       kutu.classList.toggle("gizli", n === 1 && !zar && this.taktikMi()); // Taktikte tek sayfa oynanır
       if (deger === undefined) return kutu.replaceChildren(zar || this.o.asama === "kitap" ? "?" : "–");
-      const yazi = String(deger);
-      const son = document.createElement("b");
-      son.textContent = yazi.slice(-1);
-      kutu.replaceChildren(yazi.slice(0, -1), son);
+      const rakam = document.createElement("b");
+      rakam.textContent = deger % 10;
+      kutu.replaceChildren(rakam);
     });
   },
 

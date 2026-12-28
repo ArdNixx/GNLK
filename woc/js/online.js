@@ -88,7 +88,7 @@ const Online = {
 
     Woc.izinli = () => this.izinli();
     Woc.kaydet = () => this.degisti();
-    Woc.benimMi = (n) => n === this.rol; // Herkes sadece kendi adını ve ülkesini değiştirir
+    Woc.benimMi = (n) => n === this.rol; // Herkes sadece kendi ülkesini değiştirir
     this.al("ayarlar").classList.toggle("gizli", this.rol !== 0);
     this.al("baglanti").classList.remove("gizli");
     this.al("oda-link").value = location.href;

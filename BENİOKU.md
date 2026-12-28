@@ -118,14 +118,15 @@ Kareli defterde oynanan ülke savaşı. Şimdilik aynı cihazda 2 kişilik; 4 ve
 - **Silgi** düğmesi, sağ tıkın telefondaki karşılığıdır.
 - Oyun bitince tur tur kare sayısı grafiği, en çok kare alınan tur ve en büyük kuşatma görünür.
 - Galibiyet skoru iki mod için ayrı tutulur, oyunla birlikte saklanır.
-- Zar atmadan önce **Ülkeni seç** düğmesiyle 12 ülkeden biri seçilir, istenirse oyuncu adı da yazılır.
+- Zar atmadan önce **Ülkeni seç** düğmesiyle 12 ülkeden biri seçilir.
   Ülkeler sadece ad, bayrak ve renk olarak farklıdır, güçleri eşittir. İki oyuncu aynı ülkeyi seçemez.
-- Rengi ülke belirler. İki ülkenin rengi aynıysa ya da çok benziyorsa (mavi ile mor) ikinci oyuncu ülkesinin yedek rengini alır.
+- Her ülkenin bayrağına göre ayrı bir rengi var. Bayrakları aynı renkte olanlar o rengin farklı tonlarını alır.
+  Hiçbir çift karışmasın diye ölçülerek seçildi, renk körlüğü için de.
 - Görünüm bir savaş karargâhı masası gibidir: haki çelik paneller, pirinç ayrıntılar, parşömen harita.
   Cihazın açık/koyu temasından etkilenmez. Renkleri `woc/css/woc.css` başındaki `.woc-tema` içindedir.
 - Ülkeler düz renktir, üstlerinde sadece bayrakları durur. Bayrak toprağın en geniş yerindedir, toprak büyüdükçe büyür.
-- Üst panelde bayraklar, kare sayıları, tur, toprak payı ve kalan sayfa kartları görünür. Sırası gelenin çerçevesi altın rengidir.
-- Emir panelindeki altın çubuk kalan hamleyi gösterir.
+- Üst panelde bayraklar, kare sayıları, ülke adları, tur ve toprak payı görünür. Sırası gelenin çerçevesi altın rengidir.
+- Emir panelinde sadece oynanan rakam yazar (Şanslı modda sayfanın son rakamı). Altındaki altın çubuk kalan hamleyi gösterir.
 - Taktik modunda telefonda kitap sadece sayfa seçilince çıkar, haritayı kapatmaz.
 - Sesler tek bir diziden ve aynı çalgılardan (boru, davul, trampet, kâğıt) üretilir.
 - Haritanın üstündeki satır son hamleyi yazar: “Türkiye, Almanya'dan 12 kare aldı”.
@@ -142,7 +143,7 @@ GNLK'den ayrı, linkle oynanan sürüm. Yerelde: http://localhost:8765/woc/index
 - Oyunun kodu ve görünümü GNLK ile ortaktır (`woc/js/oyun.js`, `woc/js/ulkeler.js`, `woc/js/efektler.js`, `woc/css/woc.css`, `woc/img/`), bir kere değiştirmek yeter.
   Sayfadaki düğmeler ayrıdır: yeni bir düğme eklersen hem `index.html`'e hem `woc/index.html`'e koy.
 - İnternete sadece `woc/` klasörünü koymak yeter, GNLK'yi yüklemek gerekmez.
-- Herkes sadece kendi adını ve ülkesini, sıra kendisindeyken (ya da oyun bitince) değiştirebilir.
+- Herkes sadece kendi ülkesini, sıra kendisindeyken (ya da oyun bitince) değiştirebilir.
 
 ## Güvenlik önlemleri
 
@@ -156,7 +157,7 @@ GNLK'den ayrı, linkle oynanan sürüm. Yerelde: http://localhost:8765/woc/index
 ## Değişiklik yaparken
 
 - Bir dosyayı değiştirince tarayıcıda sayfayı yenile (F5). Görünmezse **Ctrl+F5**.
-- Uygulama dosyalarını her değiştirdiğinde `sw.js` içindeki `ONBELLEK` sayısını (şu an `gunlugum-v23`) ve
+- Uygulama dosyalarını her değiştirdiğinde `sw.js` içindeki `ONBELLEK` sayısını (şu an `gunlugum-v24`) ve
   `js/app.js` içindeki `SURUM` değerini artır, yoksa telefonda eski sürüm kalabilir.
 - Yeni bir `js` dosyası eklersen `sw.js` içindeki `DOSYALAR` listesine de yaz, yoksa internetsiz çalışmayabilir.
 - Gerçek verilerine dokunmadan denemek için sunucuyu başka portta aç:
@@ -184,6 +185,7 @@ GNLK'den ayrı, linkle oynanan sürüm. Yerelde: http://localhost:8765/woc/index
 
 | Sürüm | Tarih | Değişiklik |
 |---|---|---|
+| 0.16.0 | 29 Aralık 2026 | War of Countries: 12 ülkeye bayrağına göre ayrı renk, sadeleşen üst panel, oyuncu adı yerine ülke adı |
 | 0.15.0 | 29 Aralık 2026 | War of Countries: savaş karargâhı görünümü, düz renkli harita, yeni üst panel, yeni kitap ve sesler |
 | 0.14.0 | 29 Aralık 2026 | War of Countries: ülke seçimi, haritada bayrak ve ülke adı, savaş haberleri |
 | 0.13.0 | 29 Aralık 2026 | War of Countries: rakibin son hamlesi, yakınlaştırma, silgi, oyun sonu özeti, galibiyet skoru, oyuncu adı ve rengi; kod online sürümle ortak |
