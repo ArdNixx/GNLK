@@ -1972,31 +1972,61 @@ const Woc = {
     });
   },
 
-  // Şehirler: 3×3 açık renk alan, ortasında kale burcu.
-  // Burcun plakası, şehir kimdeyse onun renginde; kimsede değilse krem rengi
+  // Şehirler: 3×3 alan, ortasında kale burcu.
+  // Alınmamış şehir soluk krem durur, çerçevesi kesik çizgilidir; burcun halkası kimin kaç karesini aldığını gösterir.
+  // Alınınca krem kalkar, çerçevesi pirinç olur, burcun plakası sahibinin koyu tonuna döner.
   sehirleriCiz(X, Y, k) {
-    const x = this.cizim, { sutun } = this.BOYLAR[this.o.boy], b = k * 0.95; // b: plakanın yarıçapı
+    const x = this.cizim, { sutun } = this.BOYLAR[this.o.boy], b = k * 1.05; // b: plakanın yarıçapı
+    const koyu = "#14181a", krem = "#f0dfae", pirinc = "#dcae52";
     this.o.sehirler.forEach((i) => {
-      const c = i % sutun, r = Math.floor(i / sutun), kenar = this.SEHIR_KENARI, cap = (kenar - 1) / 2;
-      const x0 = X(c - cap), y0 = Y(r - cap), en = X(c + cap + 1) - x0, boy = Y(r + cap + 1) - y0;
-      x.fillStyle = "rgba(255, 240, 196, 0.38)";
-      x.fillRect(x0, y0, en, boy);
-      x.lineJoin = "round";
-      x.strokeStyle = "#14181a";
-      x.lineWidth = Math.max(1.5, k * 0.16);
-      x.strokeRect(x0, y0, en, boy);
-
+      const alan = this.alan(i, this.SEHIR_KENARI), ilk = alan[0], son = alan[alan.length - 1];
+      const x0 = X(ilk % sutun), y0 = Y(Math.floor(ilk / sutun));
+      const en = X((son % sutun) + 1) - x0, boy = Y(Math.floor(son / sutun) + 1) - y0;
       const sahip = this.OYUNCULAR[this.sehirSahibi(i, this.o.kareler) - 1];
+      const cerceve = (renk, kalin, kesik = []) => {
+        x.strokeStyle = renk;
+        x.lineWidth = Math.max(1.5, k * kalin);
+        x.setLineDash(kesik);
+        x.strokeRect(x0, y0, en, boy);
+        x.setLineDash([]);
+      };
+      x.lineJoin = "round";
+      x.lineCap = "butt";
+      x.fillStyle = sahip ? "rgba(255, 240, 196, 0.12)" : "rgba(244, 228, 184, 0.6)";
+      x.fillRect(x0, y0, en, boy);
+      if (sahip) {
+        cerceve(koyu, 0.46);
+        cerceve(pirinc, 0.22);
+      } else {
+        cerceve(krem, 0.2);
+        cerceve(koyu, 0.2, [en / 12, en / 12]);
+      }
+
       const ox = x0 + en / 2, oy = y0 + boy / 2;
-      const krem = "#f0dfae", zemin = sahip ? sahip.renk : krem;
-      [["#14181a", 1], [krem, 0.88], [zemin, 0.74]].forEach(([renk, oran]) => {
+      const daire = (renk, oran) => {
         x.fillStyle = renk;
         x.beginPath();
         x.arc(ox, oy, b * oran, 0, 7);
         x.fill();
-      });
+      };
+      daire(koyu, 1);
+      daire(sahip ? pirinc : krem, 0.9);
+      if (!sahip) {
+        // Halka: 1. oyuncunun payı tepeden sağa, 2. oyuncununki sola dolar
+        this.OYUNCULAR.forEach((oyuncu, n) => {
+          const pay = alan.filter((j) => this.o.kareler[j] === n + 1).length / alan.length;
+          if (!pay) return;
+          x.strokeStyle = oyuncu.renk;
+          x.lineWidth = b * 0.2;
+          x.beginPath();
+          x.arc(ox, oy, b * 0.8, -Math.PI / 2, -Math.PI / 2 + (n ? -1 : 1) * pay * 2 * Math.PI, !!n);
+          x.stroke();
+        });
+      }
+      const zemin = sahip ? sahip.koyu : krem;
+      daire(zemin, sahip ? 0.76 : 0.68);
       // Burç: üç diş, gövde ve kapı
-      const kutu = (sol, ust, w, h) => x.fillRect(ox + sol * b, oy + ust * b, w * b, h * b);
+      const p = b * (sahip ? 1 : 0.88), kutu = (sol, ust, w, h) => x.fillRect(ox + sol * p, oy + ust * p, w * p, h * p);
       x.fillStyle = sahip ? "#fff3cf" : "#2a2116";
       [-0.42, -0.12, 0.18].forEach((sol) => kutu(sol, -0.46, 0.24, 0.28));
       kutu(-0.42, -0.22, 0.84, 0.66);

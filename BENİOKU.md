@@ -108,7 +108,7 @@ Kareli defterde oynanan ülke savaşı. Şimdilik aynı cihazda 2 kişilik; 4 ve
   Bir turda en fazla karelerin yarısı kaybedilir, yani kimse sadece kötü sayı yüzünden elenmez.
 - Bütün sayfa çiftlerinin 3'te 1'i eksi sonuç verir (`woc/js/oyun.js` içindeki `KAYIP_ORANI`). İlk rakam küçükse eksi ihtimali artar.
 - Sadece kendi karelerine kenardan komşu kareler alınabilir. Boş kare de düşman karesi de 1 hamledir.
-- **Şehirler:** Haritada 3 × 3 karelik 4 şehir var. 9 karesinin hepsini alan sahibi olur, ortadaki kale onun rengine döner.
+- **Şehirler:** Haritada 3 × 3 karelik 4 şehir var. 9 karesinin hepsini alan sahibi olur, çerçevesi pirinç rengi olur, kalesi onun koyu tonuna döner. Alınmamış şehir krem ve kesik çerçevelidir, halkası payları gösterir.
   Turun başında elde olan her şehir, Taktikte küçük haritada 5, tam defterde 10 kare (`BOYLAR` içindeki `sehirGeliri`),
   Şanslı modda 2 kare (`SEHIR_GELIRI`) fazla verir. Bir karesi bile eksilirse gelir kesilir.
   Yerleri her oyunda rastgeledir ama simetriktir, iki ülke de aynı uzaklıkta başlar.
@@ -217,6 +217,7 @@ GNLK'den ayrı, linkle oynanan sürüm. Yerelde: http://localhost:8765/woc/index
 
 | Sürüm | Tarih | Değişiklik |
 |---|---|---|
+| 0.29.1 | 29 Aralık 2026 | War of Countries: alınan ve alınmayan şehirler her ülke renginde kolayca ayırt ediliyor |
 | 0.29.0 | 29 Aralık 2026 | War of Countries: Taktikte 4-5-6 sayfaları duvar kazandırır, duvar yolu keser ve 5 kareye yıkılır; tam defterde son hamle 5 kare |
 | 0.28.0 | 29 Aralık 2026 | War of Countries: Taktikte 1-2-3 sayfaları şehirleri ve başkenti sipere alır; başkent bir şehir kadar gelir verir, düşünce siper kapanır; küçük haritada son hamle 10 kare |
 | 0.27.0 | 29 Aralık 2026 | War of Countries: telefonda uygulama gibi tam ekran oyun, menü, kolay yakınlaştırma (− ve +, tek parmakla kaydırma), Android'e yükleme |
