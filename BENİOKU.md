@@ -202,6 +202,7 @@ GNLK'den ayrı, linkle oynanan sürüm. Yerelde: http://localhost:8765/woc/index
 
 | Sürüm | Tarih | Değişiklik |
 |---|---|---|
+| 0.26.0 | 29 Aralık 2026 | War of Countries: İspanya, Brezilya, Arjantin ve Hindistan bayraklarının eksik detayları eklendi |
 | 0.25.0 | 29 Aralık 2026 | War of Countries: sırası gelen teslim olabilir; online oyun silinebilir, 7 gün dokunulmayan odalar kendiliğinden silinir |
 | 0.24.0 | 29 Aralık 2026 | War of Countries: Taktikte her sayfa 5 kare fazla, şehir küçük haritada +5, tam defterde +10, sağlam başkent +2; şehir için 9 karenin hepsi gerekiyor |
 | 0.23.0 | 29 Aralık 2026 | War of Countries: kare alma, silme, saldırı, zar, kitap, sıra ve iyi sonuç sesleri yenilendi |
