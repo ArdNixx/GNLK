@@ -127,6 +127,7 @@ Kareli defterde oynanan ülke savaşı. Şimdilik aynı cihazda 2 kişilik; 4 ve
 - Harita iki parmakla ya da büyüteç düğmesiyle yakınlaşır (bilgisayarda Ctrl + tekerlek). Sıra değişince tamamı görünür.
 - **Silgi** düğmesi, sağ tıkın telefondaki karşılığıdır.
 - Oyun bitince tur tur kare sayısı grafiği, en çok kare alınan tur ve en büyük kuşatma görünür.
+- **Teslim ol** düğmesi oyun sürerken haritanın altında durur, sadece sırası gelen basabilir. Galibiyet rakibe yazılır.
 - Galibiyet skoru iki mod için ayrı tutulur, oyunla birlikte saklanır.
 - Zar atmadan önce **Ülkeni seç** düğmesiyle 12 ülkeden biri seçilir.
   Ülkeler sadece ad, bayrak ve renk olarak farklıdır, güçleri eşittir. İki oyuncu aynı ülkeyi seçemez.
@@ -155,6 +156,10 @@ GNLK'den ayrı, linkle oynanan sürüm. Yerelde: http://localhost:8765/woc/index
 - Oyunun kodu ve görünümü GNLK ile ortaktır (`woc/js/oyun.js`, `woc/js/ulkeler.js`, `woc/js/efektler.js`, `woc/css/woc.css`, `woc/img/`), bir kere değiştirmek yeter.
   Sayfadaki düğmeler ayrıdır: yeni bir düğme eklersen hem `index.html`'e hem `woc/index.html`'e koy.
 - İnternete sadece `woc/` klasörünü koymak yeter, GNLK'yi yüklemek gerekmez.
+- Son hal aktarıcılarda ve iki tarafın tarayıcısında durur. Aktarıcılar silerse, odaya giren taraf kendi kaydını yeniden gönderir.
+- **Oyunu sil** düğmesini iki oyuncu da istediği an kullanabilir. Oyun ve skor iki taraftan da silinir; öbür oyuncu o an yoksa sayfayı açınca silinir.
+- 7 gün dokunulmayan odalar, online ana sayfa açılınca kendiliğinden silinir (`woc/js/online.js` içindeki `SAKLAMA`).
+  Arkadaş bu arada hamle yaptıysa oda silinmez. Aktarıcılara ulaşılamazsa bir dahaki açılışta denenir.
 - Herkes sadece kendi ülkesini, oyunun başında zar atma sırası kendisindeyken seçebilir.
 
 ## Güvenlik önlemleri
@@ -169,7 +174,7 @@ GNLK'den ayrı, linkle oynanan sürüm. Yerelde: http://localhost:8765/woc/index
 ## Değişiklik yaparken
 
 - Bir dosyayı değiştirince tarayıcıda sayfayı yenile (F5). Görünmezse **Ctrl+F5**.
-- Uygulama dosyalarını her değiştirdiğinde `sw.js` içindeki `ONBELLEK` sayısını (şu an `gunlugum-v32`) ve
+- Uygulama dosyalarını her değiştirdiğinde `sw.js` içindeki `ONBELLEK` sayısını (şu an `gunlugum-v33`) ve
   `js/app.js` içindeki `SURUM` değerini artır, yoksa telefonda eski sürüm kalabilir.
 - Yeni bir `js` dosyası eklersen `sw.js` içindeki `DOSYALAR` listesine de yaz, yoksa internetsiz çalışmayabilir.
 - Gerçek verilerine dokunmadan denemek için sunucuyu başka portta aç:
@@ -197,6 +202,7 @@ GNLK'den ayrı, linkle oynanan sürüm. Yerelde: http://localhost:8765/woc/index
 
 | Sürüm | Tarih | Değişiklik |
 |---|---|---|
+| 0.25.0 | 29 Aralık 2026 | War of Countries: sırası gelen teslim olabilir; online oyun silinebilir, 7 gün dokunulmayan odalar kendiliğinden silinir |
 | 0.24.0 | 29 Aralık 2026 | War of Countries: Taktikte her sayfa 5 kare fazla, şehir küçük haritada +5, tam defterde +10, sağlam başkent +2; şehir için 9 karenin hepsi gerekiyor |
 | 0.23.0 | 29 Aralık 2026 | War of Countries: kare alma, silme, saldırı, zar, kitap, sıra ve iyi sonuç sesleri yenilendi |
 | 0.22.0 | 29 Aralık 2026 | War of Countries: başkent 4 × 4 oldu ve ülkenin tam ortasında |

@@ -8,6 +8,9 @@
    - Her değişiklikten sonra oyunun tamamı şifrelenip aktarıcıya konur (saklı mesaj).
      Her halin bir sıra numarası (v) var, iki taraf da en yükseğini kabul eder.
      Bu yüzden sayfa yenilense, bağlantı kopsa bile oyun kaldığı yerden sürer.
+   - "Oyunu sil" iki taraftan da siler: aktarıcıya oyunun yerine şifreli bir "silindi" notu konur.
+     Öbür oyuncu notu görünce kendi kaydını, sonra da aktarıcıdaki notu siler.
+   - SAKLAMA süresi boyunca dokunulmayan odalar, ana sayfa açılınca kendiliğinden silinir.
    - Aynı anda birkaç aktarıcı kullanılır: biri çalışmazsa öbürü taşır.
    ============================================================ */
 
@@ -17,8 +20,11 @@ const Online = {
   NABIZ: 15000, // Kaç ms'de bir "buradayım" denir
   YOK_SAY: 80000, // Bu kadar süre ses çıkmazsa arkadaş çevrimdışı sayılır
 
+  SAKLAMA: 7 * 24 * 60 * 60 * 1000, // Dokunulmayan oda kaç ms sonra silinir
+
   rol: null, // 0 = odayı kuran, 1 = linkle gelen
-  hal: null, // { v, y: yazan, konuk, o: oyun }
+  hal: null, // { v, y: yazan, konuk, o: oyun, t: yazıldığı an }
+  silindi: false, // Bu oda silindi: artık ne saklanır ne gönderilir
   kuyruk: [],
   sonNabiz: 0,
 
@@ -45,6 +51,7 @@ const Online = {
   girisAc(bozukLink) {
     this.goster("giris");
     if (bozukLink) bildir("Bu oda linki eksik ya da hatalı");
+    this.temizle();
     this.al("oda-kur").addEventListener("click", () => this.odaKur());
     this.al("yerel").addEventListener("click", () => this.yerelOyna());
     const son = Depo.oku("sonOda", null);
@@ -73,10 +80,15 @@ const Online = {
     this.odayaGir(oda, anahtar);
   },
 
+  anahtarAc(yazi) {
+    const ham = Uint8Array.from(atob(yazi.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+    return crypto.subtle.importKey("raw", ham, "AES-GCM", false, ["encrypt", "decrypt"]);
+  },
+
   async odayaGir(oda, anahtar) {
     this.oda = oda;
-    const ham = Uint8Array.from(atob(anahtar.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
-    this.anahtar = await crypto.subtle.importKey("raw", ham, "AES-GCM", false, ["encrypt", "decrypt"]);
+    this.anahtarYazi = anahtar;
+    this.anahtar = await this.anahtarAc(anahtar);
     Depo.yaz("sonOda", location.hash);
 
     // Bu cihaz bu odada kim? Odayı kurduysa kayıtlıdır, linkle geldiyse ikinci oyuncudur
@@ -96,6 +108,7 @@ const Online = {
     this.al("kopyala").addEventListener("click", () => this.kopyala());
     this.al("paylas").addEventListener("click", () => this.paylas());
     this.al("yerine-gec").addEventListener("click", () => this.yerineGec());
+    this.al("oda-sil").addEventListener("click", () => this.odaSil());
 
     if (this.hal && Woc.gecerliMi(this.hal.o)) {
       this.sonPaket = JSON.stringify(this.hal.o);
@@ -129,8 +142,103 @@ const Online = {
     });
   },
 
+  // t: son dokunulan an, a: linkteki anahtar (temizlikte aktarıcıdaki hali okuyabilmek için)
   sakla() {
-    Depo.yaz("oda." + this.oda, { rol: this.rol, kimlik: this.kimlik, hal: this.hal });
+    if (this.silindi) return;
+    Depo.yaz("oda." + this.oda, { rol: this.rol, kimlik: this.kimlik, hal: this.hal, t: Date.now(), a: this.anahtarYazi });
+  },
+
+  /* ---------- Silme ---------- */
+  // Odanın bu cihazdaki izlerini siler
+  kaydiSil(oda) {
+    Depo.sil("oda." + oda);
+    if (String(Depo.oku("sonOda", "")).startsWith(`#oda=${oda}.`)) Depo.sil("sonOda");
+  },
+
+  // Düğme: iki oyuncu da istediği an kullanabilir, sıra beklemez
+  async odaSil() {
+    if (this.silindi) return;
+    if (!this.aktaricilar.some((a) => a.bagli)) return bildir("Bağlantı yok. Bağlanınca yeniden dene");
+    if (!confirm("Bu oyun iki oyuncudan da silinsin mi? Oyun ve skor geri getirilemez.")) return;
+    this.silindi = true;
+    this.al("oda-sil").disabled = true;
+    // Öbürünün yazdığı eski hal gitsin, benimkinin yerine "silindi" notu gelsin
+    this.aktaricilar.forEach((a) => a.gonder(`woc/${this.oda}/hal${1 - this.rol}`, [], true));
+    await this.gonder("hal" + this.rol, { sil: true }, true);
+    this.kaydiSil(this.oda);
+    setTimeout(() => location.assign(location.pathname), 1000); // Not yola çıksın
+  },
+
+  // Öbür oyuncu sildi
+  silinmis() {
+    if (this.silindi) return;
+    // Notu sadece öbür oyuncu kaldırır: linkle gelen üçüncü kişi kaldırırsa asıl oyuncu haber alamaz
+    const oyuncuyum = this.rol === 0 || (!!this.hal && this.hal.konuk === this.kimlik);
+    this.silindi = true;
+    this.kaydiSil(this.oda);
+    clearTimeout(this.kuyrukZamani);
+    this.kuyruk = [];
+    Woc.oyunNo = (Woc.oyunNo || 0) + 1; // Süren animasyonlar iptal
+    this.goster("bekleme");
+    ["paylas-kutu", "yerine-gec", "oda-sil"].forEach((ad) => this.al(ad).classList.add("gizli"));
+    this.al("bekleme-baslik").textContent = "Bu oyun silindi";
+    this.al("bekleme-yazi").textContent = "Oyunculardan biri oyunu sildi. Ana sayfadan yeni bir oda kurabilirsin.";
+    document.title = "War of Countries";
+    // Notun işi bitti. Yeni bağlanan aktarıcılardan da silinsin diye biraz beklenir
+    setTimeout(() => {
+      this.aktaricilar.forEach((a) => {
+        if (oyuncuyum) this.kopyaSil(a, this.oda);
+        setTimeout(() => a.kapat(), 1000);
+      });
+    }, 3000);
+  },
+
+  // Aktarıcıda odanın saklı duran mesajlarını siler
+  kopyaSil(aktarici, oda) {
+    [0, 1].forEach((n) => aktarici.gonder(`woc/${oda}/hal${n}`, [], true));
+  },
+
+  // Uzun süredir dokunulmayan odaları siler (ana sayfa açılınca)
+  async temizle() {
+    for (const ad of Depo.adlar("oda.")) {
+      const kayit = Depo.oku(ad, null);
+      if (!kayit) Depo.sil(ad);
+      else if (!Number.isFinite(kayit.t)) Depo.yaz(ad, { ...kayit, t: Date.now() }); // Tarihsiz eski kayıt: süresi şimdi başlar
+      else if (Date.now() - kayit.t > this.SAKLAMA) await this.eskiOda(ad.slice(4), kayit);
+    }
+  },
+
+  // Süresi dolan oda. Önce aktarıcıya bakılır: arkadaş bu arada oynadıysa oda silinmez.
+  // Hiçbir aktarıcıya ulaşılamazsa bir dahaki açılışta yeniden denenir.
+  async eskiOda(oda, kayit) {
+    const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
+    const gelen = [];
+    const liste = this.AKTARICILAR.map((adres) => new Aktarici(adres, `woc/${oda}/+`, { mesaj: (_, bayt) => gelen.push(bayt), durum() {} }));
+    await bekle(6000);
+    const ulasildi = liste.some((a) => a.bagli);
+    let yeni = null, silinmis = false;
+    if (ulasildi && kayit.a) {
+      const anahtar = await this.anahtarAc(kayit.a);
+      for (const bayt of gelen) {
+        const h = await this.coz(bayt, anahtar);
+        if (h && h.sil === true) silinmis = true;
+        else if (this.halMi(h) && h.v > (yeni || kayit.hal || { v: 0 }).v) yeni = h;
+      }
+    }
+    const simdiki = Depo.oku("oda." + oda, null);
+    const dokunuldu = !simdiki || simdiki.t !== kayit.t; // Bu arada başka sekmede açıldıysa karışma
+    const an = yeni ? Math.min(Number.isFinite(yeni.t) ? yeni.t : Date.now(), Date.now()) : 0;
+    if (!ulasildi || dokunuldu) {
+      // Bir şey yapma
+    } else if (!silinmis && Date.now() - an <= this.SAKLAMA) {
+      Depo.yaz("oda." + oda, { ...kayit, t: an });
+    } else {
+      liste.forEach((a) => this.kopyaSil(a, oda));
+      this.kaydiSil(oda);
+      if (!Depo.oku("sonOda", null)) this.al("son-oda").classList.add("gizli");
+      await bekle(1000);
+    }
+    liste.forEach((a) => a.kapat());
   },
 
   // Bu odada iki kişi zaten var ve ben onlardan biri değilim
@@ -144,7 +252,9 @@ const Online = {
   },
 
   ekranSec() {
+    if (this.silindi) return;
     const konuk = this.hal && this.hal.konuk;
+    this.al("oda-sil").classList.toggle("gizli", this.doluMu() || (this.rol === 1 && !konuk));
     if (konuk && !this.doluMu()) {
       if (this.al("oyun").classList.contains("gizli")) {
         this.goster("oyun");
@@ -167,7 +277,7 @@ const Online = {
   // Oda doluyken ikinci oyuncunun yerine bu cihaz geçer, öbürü "oda dolu" görür
   yerineGec() {
     if (!this.doluMu()) return;
-    this.hal = { ...this.hal, v: this.hal.v + 1, y: 1, konuk: this.kimlik };
+    this.hal = { ...this.hal, v: this.hal.v + 1, y: 1, konuk: this.kimlik, t: Date.now() };
     this.sakla();
     this.yayinla();
     this.nabizAt();
@@ -195,10 +305,11 @@ const Online = {
   /* ---------- Gönderme ---------- */
   // Oyun bu cihazda değişti
   degisti() {
+    if (this.silindi) return;
     const o = Woc.paket(), yazi = JSON.stringify(o);
     if (yazi === this.sonPaket) return;
     this.sonPaket = yazi;
-    this.hal = { v: (this.hal ? this.hal.v : 0) + 1, y: this.rol, konuk: this.hal ? this.hal.konuk : null, o };
+    this.hal = { v: (this.hal ? this.hal.v : 0) + 1, y: this.rol, konuk: this.hal ? this.hal.konuk : null, o, t: Date.now() };
     this.sakla();
     this.yayinla();
     this.siraYaz();
@@ -209,7 +320,7 @@ const Online = {
   },
 
   nabizAt() {
-    if (!this.doluMu()) this.gonder("nabiz", { r: this.rol, k: this.kimlik, v: this.hal ? this.hal.v : 0 }, false);
+    if (!this.doluMu() && !this.silindi) this.gonder("nabiz", { r: this.rol, k: this.kimlik, v: this.hal ? this.hal.v : 0 }, false);
   },
 
   async gonder(konu, veri, sakli) {
@@ -217,20 +328,26 @@ const Online = {
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const sifreli = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, this.anahtar, new TextEncoder().encode(JSON.stringify(veri)));
     // Şifreleme sırası karışmasın: daha yeni hal varsa eskisini gönderme
-    if (sakli && veri !== this.hal) return;
+    if (sakli && !veri.sil && (veri !== this.hal || this.silindi)) return;
     const bayt = new Uint8Array([...iv, ...new Uint8Array(sifreli)]);
     this.aktaricilar.forEach((a) => a.gonder(`woc/${this.oda}/${konu}`, bayt, sakli));
   },
 
   /* ---------- Alma ---------- */
-  async mesajGeldi(konu, bayt) {
-    let veri;
+  // Şifreyi açar. Boş mesajda ya da anahtarı bilmeyen birinden gelende null
+  async coz(bayt, anahtar) {
     try {
-      const acik = await crypto.subtle.decrypt({ name: "AES-GCM", iv: bayt.slice(0, 12) }, this.anahtar, bayt.slice(12));
-      veri = JSON.parse(new TextDecoder().decode(acik));
+      const acik = await crypto.subtle.decrypt({ name: "AES-GCM", iv: bayt.slice(0, 12) }, anahtar, bayt.slice(12));
+      return JSON.parse(new TextDecoder().decode(acik));
     } catch {
-      return; // Anahtarı bilmeyen birinden: yok say
+      return null;
     }
+  },
+
+  async mesajGeldi(konu, bayt) {
+    const veri = await this.coz(bayt, this.anahtar);
+    if (!veri || this.silindi) return;
+    if (veri.sil === true) return this.silinmis();
     if (konu.endsWith("/nabiz")) this.nabizGeldi(veri);
     else this.halGeldi(veri);
   },
@@ -240,7 +357,7 @@ const Online = {
     if (this.rol === 0 && this.hal) {
       if (!this.hal.konuk) {
         // İlk gelen arkadaş odaya yazılır
-        this.hal = { ...this.hal, v: this.hal.v + 1, y: 0, konuk: k };
+        this.hal = { ...this.hal, v: this.hal.v + 1, y: 0, konuk: k, t: Date.now() };
         this.sakla();
         this.yayinla();
         this.ekranSec();
@@ -257,12 +374,16 @@ const Online = {
     this.baglantiCiz();
   },
 
+  halMi(h) {
+    return !!h && Number.isInteger(h.v) && [0, 1].includes(h.y) && Woc.gecerliMi(h.o);
+  },
+
   halGeldi(h) {
-    if (!h || !Number.isInteger(h.v) || ![0, 1].includes(h.y) || !Woc.gecerliMi(h.o)) return;
+    if (!this.halMi(h)) return;
     const eski = this.hal;
     // Yüksek numara kazanır; aynı anda yazıldıysa odayı kuranınki
     if (eski && (h.v < eski.v || (h.v === eski.v && h.y >= eski.y))) return;
-    this.hal = { v: h.v, y: h.y, konuk: typeof h.konuk === "string" ? h.konuk : null, o: h.o };
+    this.hal = { v: h.v, y: h.y, konuk: typeof h.konuk === "string" ? h.konuk : null, o: h.o, t: Number.isFinite(h.t) ? h.t : Date.now() };
     this.sakla();
     const yazi = JSON.stringify(h.o);
     if (yazi !== this.sonPaket) {

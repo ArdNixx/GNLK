@@ -16,6 +16,15 @@ const Depo = {
     localStorage.setItem(this.ONEK + anahtar, JSON.stringify(deger));
   },
 
+  sil(anahtar) {
+    localStorage.removeItem(this.ONEK + anahtar);
+  },
+
+  // Adı "bas" ile başlayan bütün kayıtların adları
+  adlar(bas) {
+    return Object.keys(localStorage).filter((k) => k.startsWith(this.ONEK + bas)).map((k) => k.slice(this.ONEK.length));
+  },
+
 };
 
 // Benzersiz kimlik üretir (her not/görev için)

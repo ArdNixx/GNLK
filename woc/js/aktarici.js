@@ -16,7 +16,7 @@ class Aktarici {
     this.bagli = false;
     this.bekleme = 1000; // Kopunca yeniden denemeden önceki süre (giderek uzar)
     this.baglan();
-    setInterval(() => this.yokla(), 25000);
+    this.canlilik = setInterval(() => this.yokla(), 25000);
   }
 
   baglan() {
@@ -43,7 +43,18 @@ class Aktarici {
     };
   }
 
+  // Bağlantıyı bırakır, bir daha denemez
+  kapat() {
+    this.bitti = true;
+    this.bagli = false;
+    clearInterval(this.canlilik);
+    clearTimeout(this.zamanlayici);
+    clearTimeout(this.cevap);
+    if (this.soket) this.soket.close();
+  }
+
   koptu() {
+    if (this.bitti) return;
     const oncekiHal = this.bagli;
     this.bagli = false;
     this.soket = null;
@@ -55,6 +66,7 @@ class Aktarici {
 
   // Sayfa yeniden öne gelince beklemeden dene
   uyan() {
+    if (this.bitti) return;
     if (!this.soket) {
       this.bekleme = 1000;
       this.baglan();
@@ -76,6 +88,7 @@ class Aktarici {
     }, 8000);
   }
 
+  // Saklı ve boş mesaj, aktarıcının o konuda tuttuğu kopyayı siler
   gonder(konu, bayt, sakli) {
     if (!this.bagli) return;
     this.yolla(sakli ? 0x31 : 0x30, [...this.metin(konu), ...bayt]);

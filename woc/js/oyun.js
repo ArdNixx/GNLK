@@ -117,7 +117,7 @@ const Woc = {
       skorlar: [al("skor-1"), al("skor-2")], cubuk: al("cubuk-1"),
       adlar: [al("ad-1"), al("ad-2")], yakin: al("yakin"), silgi: al("silgi"), ozet: al("ozet"),
       seri: al("seri"), sifirla: al("seri-sifirla"), kisiler: al("kisiler"), haber: al("haber"),
-      tur: al("tur"), hak: al("hak"),
+      tur: al("tur"), hak: al("hak"), teslim: al("teslim"),
     };
     this.cizim = this.el.tahta.getContext("2d");
 
@@ -132,6 +132,7 @@ const Woc = {
       this.ciz();
     });
     this.el.yakin.addEventListener("click", () => this.yakinDugme());
+    this.el.teslim.addEventListener("click", () => this.teslimOl());
     this.el.sifirla.addEventListener("click", () => this.seriSifirla());
     this.kisileriKur();
     // Taktik modunda seçilen sayfalar
@@ -373,8 +374,7 @@ const Woc = {
   },
 
   yeniOyunSor(boy, mod = this.o.mod) {
-    const suruyor = !["bitti", "zar", "basla"].includes(this.o.asama);
-    if (suruyor && !confirm("Devam eden oyun silinip yenisi başlasın mı?")) return;
+    if (this.suruyorMu() && !confirm("Devam eden oyun silinip yenisi başlasın mı?")) return;
     this.yeniOyun(boy, mod);
   },
 
@@ -393,6 +393,7 @@ const Woc = {
           k.oyuncular.every(kisiMi) && ulkesi(k.oyuncular[0]) !== ulkesi(k.oyuncular[1]))) &&
       (k.sehirler === undefined || (sayilar(k.sehirler, 20) && k.sehirler.every((i) => i < b.sutun * b.satir))) &&
       (k.baskentler === undefined || (sayilar(k.baskentler, 2) && k.baskentler.every((i) => i < b.sutun * b.satir))) &&
+      (k.teslim === undefined || typeof k.teslim === "boolean") &&
       (k.fetih === undefined || (sayilar(k.fetih, 3) && k.fetih.length === 3)) &&
       (k.haber === undefined || k.haber === null || (sayilar(k.haber, 5) && k.haber.length === 5 && k.haber[0] < 2)) &&
       (k.seri === undefined || (!!k.seri && ["taktik", "sans"].every((m) => sayilar(k.seri[m], 3) && k.seri[m].length === 3))) &&
@@ -783,6 +784,26 @@ const Woc = {
     return o.asama === "kitap" || sonSoz ? o.sonHamle : [];
   },
 
+  // Oyun sürüyor mu: zarlar atılıp başlandı, henüz bitmedi
+  suruyorMu() {
+    return !["bitti", "zar", "basla"].includes(this.o.asama);
+  },
+
+  // Sırası gelen oyunu bırakır, rakibi kazanır
+  teslimOl() {
+    const o = this.o;
+    if (this.mesgul || !this.izinli() || !this.suruyorMu()) return;
+    const ben = this.OYUNCULAR[o.sira].ad, rakip = this.OYUNCULAR[1 - o.sira].ad;
+    if (!confirm(`${ben} teslim olsun mu? ${rakip} oyunu kazanır.`)) return;
+    if (o.asama === "kitap") o.bas = o.kareler.join(""); // Bu tur henüz bir şey yapmadı
+    this.turKaydi();
+    o.teslim = true;
+    this.kitapAcik = false;
+    this.bitir(1 - o.sira);
+    this.kaydet();
+    this.ciz();
+  },
+
   bitir(kazanan) {
     this.o.seri[this.o.mod][this.o.berabere ? 2 : kazanan]++;
     this.o.asama = "bitti";
@@ -1112,6 +1133,8 @@ const Woc = {
     this.el.hak.parentElement.classList.toggle("bos", !hak);
     this.el.hak.style.width = hak ? (100 * o.kalan) / hak + "%" : "0";
 
+    this.el.teslim.classList.toggle("gizli", !this.suruyorMu());
+    this.el.teslim.disabled = this.mesgul || !this.izinli();
     this.kutulariCiz();
     let { durum, hesap, dugme } = this.yazilar(oyuncu.ad);
     const bende = this.izinli();
@@ -1179,6 +1202,7 @@ const Woc = {
   // Haritanın üstündeki satır: son hamlede ne oldu
   haberYaz() {
     const o = this.o, [bir, iki] = this.OYUNCULAR;
+    if (o.teslim) return `${this.OYUNCULAR[1 - o.sira].ad} teslim oldu!`;
     const silinen = this.OYUNCULAR.find((_, n) => !this.kareSayisi(n));
     if (silinen) return `${silinen.ad} haritadan silindi!`;
     if (!o.haber) return `${bir.ad} ile ${iki.ad} savaşta`;
@@ -1401,6 +1425,7 @@ const Woc = {
       const atislar = this.OYUNCULAR.map((oyuncu, n) => `${oyuncu.ad} ${o.zarlar[n]}`).join(", ");
       return { durum: `${ad} başlıyor!`, hesap: `${atislar} attı`, dugme: "Oyuna başla" };
     }
+    if (o.teslim) return { durum: `${ad} kazandı!`, hesap: `${this.OYUNCULAR[1 - o.sira].ad} ${o.tur}. turda teslim oldu`, dugme: "Yeni oyun" };
     if (o.asama === "bitti" && o.sureDoldu) {
       const [az, cok] = [this.kareSayisi(0), this.kareSayisi(1)].sort((a, b) => a - b);
       return { durum: o.berabere ? "Berabere!" : `${ad} kazandı!`, hesap: `${o.tur} tur doldu: ${cok} kareye ${az}`, dugme: "Yeni oyun" };
