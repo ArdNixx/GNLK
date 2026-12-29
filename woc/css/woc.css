@@ -177,6 +177,7 @@ div.woc-tema { margin: -16px -16px 0; padding: 12px 16px 16px; touch-action: pan
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  position: relative;
   height: 48px;
   padding: 0;
   font: 700 1.3rem/1.05 var(--dar);
@@ -189,6 +190,20 @@ div.woc-tema { margin: -16px -16px 0; padding: 12px 16px 16px; touch-action: pan
   transition: transform 0.12s;
 }
 .woc-sec small { font-size: 0.68rem; font-weight: 600; color: #6b5430; }
+/* Sayfanın köşesindeki işaret: siperde kalkan (kaç yer korur), duvarda taş (kaç duvar kazandırır) */
+.woc-sec:is([data-siper]:not([data-siper=""]), [data-duvar]:not([data-duvar=""]))::after {
+  content: attr(data-siper) attr(data-duvar);
+  position: absolute;
+  top: -5px;
+  right: -2px;
+  width: 17px;
+  height: 20px;
+  font: 700 0.7rem/17px var(--dar);
+  color: #f3f7f8;
+  background: #35505c;
+  clip-path: polygon(50% 0, 100% 14%, 100% 58%, 50% 100%, 0 58%, 0 14%);
+}
+.woc-sec[data-duvar]:not([data-duvar=""])::after { height: 16px; line-height: 16px; background: #6f6552; clip-path: none; border-radius: 2px; }
 .woc-sec:not(:disabled):hover { transform: translateY(-5px); }
 .woc-sec:disabled { opacity: 0.22; cursor: default; }
 

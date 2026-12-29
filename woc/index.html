@@ -115,6 +115,7 @@
         <div id="woc-el" class="woc-el gizli"></div>
         <button id="woc-geri" class="buton">↶ Geri al</button>
         <button id="woc-silgi" class="buton woc-silgi gizli" aria-pressed="false">Silgi</button>
+        <button id="woc-duvar" class="buton woc-silgi gizli" aria-pressed="false">Duvar</button>
         <button id="woc-dur" class="buton gizli"></button>
         <button id="woc-ana" class="buton ana woc-ana"></button>
       </div>
@@ -164,11 +165,13 @@
           <li>İkinizin de elinde 1'den 9'a kadar sayfalar var. Sıran gelince birini seçersin, 5 katından 5 fazla kare alırsın: 1. sayfa 10, 7. sayfa 40, 9. sayfa 50 kare eder.</li>
           <li>Kullandığın sayfa gider. Dokuzu da bitince hepsi geri gelir.</li>
           <li>Sadece kendi karelerinin yanındaki kareleri alabilirsin. Boş kare de düşman karesi de 1 hamledir.</li>
-          <li><b>Kuşatma:</b> Bir bölgenin çevresini tamamen kapatırsan tur bitince içindeki boş ve düşman kareleri de senin olur. Kâğıdın kenarı duvar sayılmaz.</li>
+          <li><b>Kuşatma:</b> Bir bölgenin çevresini tamamen kapatırsan tur bitince içindeki boş ve düşman kareleri de senin olur. Kâğıdın kenarı çemberi kapatmaz.</li>
           <li><b>Şehirler:</b> Haritada 3×3 karelik 4 şehir var, yerleri her oyunda değişir ve iki ülkeye eşit uzaklıktadır. 9 karesinin hepsini alan şehrin sahibi olur, ortadaki kale onun rengine döner. Biri bile elinden çıkarsa hepsini yeniden toplayana kadar gelir kesilir. Turuna başlarken elinde olan her şehir küçük haritada 5, tam defterde 10 kare fazla verir. Oyunun son hamlesinde şehirler kare vermez.</li>
-          <li><b>Başkent:</b> Ülkenin ortasındaki farklı tondaki 4×4 alan başkentindir. Turuna sağlam başkentle başlarsan 2 kare fazla alırsın. Rakip bir karesine girerse ya da çevresini tamamen kapatırsa bu bonus kesilir. En az 9 karesi sende değilse başkentin düşer, o zaman her turda 2 kare eksik alırsın. Oyunun son hamlesinde bonus da ceza da yoktur.</li>
+          <li><b>Siper:</b> 1, 2 ve 3. sayfalar az kare verir ama yerlerini korur: 1. sayfa 3, 2. sayfa 2, 3. sayfa 1 yer. Turunu bitirince tamamı senin olan şehirlerin ya da başkentin sipere girer, rakibin sonraki turunda onları alamaz ve kuşatamaz. Hakkın hepsine yetmiyorsa korumak istediğine haritada dokun. Siperdeki yerler kalkanla görünür.</li>
+          <li><b>Duvar:</b> 4 ve 5. sayfalar 2, 6. sayfa 1 duvar kazandırır, kullanmadığın birikir. Duvar iki kare arasındaki çizgiye konur, 3 kare uzunluğundadır ve ikiniz de içinden geçemezsiniz. “Duvar” düğmesine bas, haritada parmağını sürükleyip yerini ayarla, bırakınca konur. Turda 1 duvar koyabilirsin, kendi toprağına değmeli ve hiçbir yeri tamamen kapatmamalı. Yıkmak için yine “Duvar”a bas ve toprağına değen bir duvara dokun: 5 kare tutar. Kuşatmada duvar sayılmaz.</li>
+          <li><b>Başkent:</b> Ülkenin ortasındaki farklı tondaki 4×4 alan başkentindir. En az 9 karesi sende olduğu sürece her tur bir şehir kadar gelir verir: küçük haritada 5, tam defterde 10 kare. Daha azı kalırsa başkentin düşer: turuna öyle başlarsan bu geliri alamazsın ve sayfaların siper ya da duvar vermez. İlk 3 turda başkentlere girilemez. Düşen başkentini geri alırsan rakibin sonraki turunda ona dokunamaz.</li>
           <li>Bir turda kuşatmadan en fazla 40 kare dolar, duvarına yakın olanlardan başlar. Kalanı çember kapalı kaldıkça sonraki turlarının sonunda dolar. Rakibin duvarını delerse kalanları kurtarır.</li>
-          <li>Rakibinin bütün karelerini alan kazanır. Kimse yok olmazsa oyun küçük haritada 18, tam defterde 27 tur sürer. En sonda, oyuna başlayan 15 karelik bir hamle daha yapar ve çok karesi olan kazanır.</li>
+          <li>Rakibinin bütün karelerini alan kazanır. Kimse yok olmazsa oyun küçük haritada 18, tam defterde 27 tur sürer. En sonda, oyuna başlayan küçük haritada 10, tam defterde 5 karelik bir hamle daha yapar ve çok karesi olan kazanır.</li>
           <li>Kareleri dokunarak (bilgisayarda sol tıkla) ya da sürükleyerek boya. Sağ tık, bu tur koyduğun kareyi siler. Telefonda “Silgi”yi açıp kareye dokun ya da “Geri al” ile son çizgini geri al.</li>
           <li>Sıran gelince rakibinin son hamlesi sarı çerçeveyle görünür, sayfanı açınca kaybolur.</li>
           <li><b>Teslim ol:</b> Sıran gelince oyunu bırakabilirsin. Rakibin kazanır ve galibiyet onun skoruna yazılır.</li>

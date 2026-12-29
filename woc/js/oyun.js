@@ -12,7 +12,14 @@
    - Kuşatma: bir bölgenin çevresi tamamen kapatılırsa (kâğıdın kenarı duvar
      sayılmaz) tur bitince içindeki boş ve düşman kareleri de alınır.
      Tur başına en fazla KUSATMA_HIZI kare dolar, kalanı sonraki turlarda.
-   - Tur sınırı dolunca başlayan oyuncu SON_HAMLE karelik bir hamle daha yapar,
+   - Siper: 1, 2 ve 3. sayfalar, tur bitince sırayla 3, 2 ve 1 yeri korur (SIPERLER). Tamamı oyuncunun olan
+     şehir ya da başkent siperdeyken rakibin sonraki turunda alınamaz ve kuşatılamaz.
+     Hak yetmezse hangilerinin korunacağını oyuncu haritada dokunarak seçer.
+   - Duvar: 4, 5 ve 6. sayfalar sırayla 2, 2 ve 1 duvar kazandırır (DUVARLAR), kullanılmayan birikir.
+     Duvar iki kare arasındaki çizgide DUVAR_BOYU kare uzunluğundadır, iki oyuncu da içinden geçemez.
+     Turda bir tane, kendi toprağına değecek yere konur. Haritanın hiçbir yerini tamamen kapatamaz, kuşatmada sayılmaz.
+     Duvara değen oyuncu DUVAR_YIKMA kareye yıkar.
+   - Tur sınırı dolunca başlayan oyuncu sonHamle karelik (BOYLAR) bir hamle daha yapar,
      sonra çok karesi olan kazanır.
 
    ŞANSLI (sayfalar rastgele açılır) kuralları:
@@ -40,10 +47,12 @@
 
    BAŞKENT (iki modda da)
    - Her ülkenin başkenti, başladığı yerin ortasındaki 4×4 alandır. Yarısından fazlası (en az 9 kare) sahibinde değilse düşmüştür.
-   - Başkent tehlikede: rakip bir karesine girmiş ya da çevresini kapatmış (kuşatma).
-   - Taktikte turuna sağlam başkentle başlayan BASKENT_GELIRI kare fazla alır, tehlikedeyse bu gelir kesilir.
-   - Turuna başkenti düşmüş başlayan BASKENT_CEZASI kare eksik alır (hakkı sıfırın altına inmez).
-     Geri alınca ceza biter. Kayıp turunda ve oyunun son hamlesinde ceza yoktur.
+   - Taktik: başkenti düşmemiş oyuncu, turuna başlarken bir şehir kadar gelir alır (sehirGeliri).
+     Turuna başkenti düşmüş başlayan o tur bu geliri alamaz, sayfaları da siper ve duvar vermez.
+     İlk BASKENT_KORUMASI turda rakibin başkentine girilemez. Düşen başkentini geri alan, rakibinin
+     sonraki turunda onu kaybetmez; yoksa düşen oyuncu bir daha toparlanamıyordu.
+   - Şanslı: turuna başkenti düşmüş başlayan BASKENT_CEZASI kare eksik alır (hakkı sıfırın altına inmez).
+     Geri alınca ceza biter. Kayıp turunda ceza yoktur.
    ============================================================ */
 
 const Woc = {
@@ -52,19 +61,20 @@ const Woc = {
   // Taktik modu
   SAYFA_KATI: 5, // Seçilen sayfanın kaç katı kare alınsın
   SAYFA_EKI: 5, // Üstüne her sayfada kaç kare eklensin
-  // Bu iki sayı bilgisayara oynatılan denemelerle seçildi:
-  // kuşatma sınırsız olunca bir ülke tek turda yok oluyor,
-  // son hamle olmayınca da ikinci oynayan oyunların dörtte üçünü kazanıyordu.
+  SIPERLER: { 1: 3, 2: 2, 3: 1 }, // Hangi sayfa kaç yeri sipere alsın
+  DUVARLAR: { 4: 2, 5: 2, 6: 1 }, // Hangi sayfa kaç duvar kazandırsın
+  DUVAR_BOYU: 3, // Bir duvar kaç kare uzunluğunda
+  DUVAR_YIKMA: 5, // Bir duvarı yıkmak kaç kare tutsun
+  // Bilgisayara oynatılan denemelerle seçildi: kuşatma sınırsız olunca bir ülke tek turda yok oluyordu
   KUSATMA_HIZI: 40, // Kuşatılan yerden bir turda en fazla kaç kare alınsın
-  SON_HAMLE: 15, // Tur sınırı dolunca başlayan oyuncunun son hamlesi (kare)
 
   DUR_KATI: 2, // İlk sayfada durunca rakamın kaç katı kare alınsın
   KAYIP_ORANI: 3, // Kaç turda bir kayıp gelsin (3 = üçte bir ihtimal)
 
   SEHIR_GELIRI: 2, // Şanslı modda bir şehir her tur kaç kare fazla versin. Taktikte haritaya göre değişir (BOYLAR)
 
-  BASKENT_GELIRI: { taktik: 2, sans: 0 }, // Sağlam başkent her tur kaç kare fazla versin
-  BASKENT_CEZASI: 2, // Başkenti elinde olmayan her tur kaç kare eksik alsın
+  BASKENT_KORUMASI: 3, // Taktikte ilk kaç tur rakibin başkentine girilemesin
+  BASKENT_CEZASI: 2, // Şanslı modda başkenti elinde olmayan her tur kaç kare eksik alsın
   // Alanların bir kenarı (kare). Ülke 10 kare olduğu için başkent çift sayı olmalı, yoksa tam ortaya oturmaz
   SEHIR_KENARI: 3, // Tek sayı olmalı
   BASKENT_KENARI: 4,
@@ -81,11 +91,12 @@ const Woc = {
   BOYLAR: {
     // turSiniri: Taktik modunda oyunun en fazla kaç tur süreceği (her 9 tur bir deste)
     // sehir: şehir sayısı (çift olmalı, her şehrin karşı tarafta bir eşi var), aralik: şehirler arası en az kaç kare
-    // sehirGeliri: Taktikte bir şehir her tur kaç kare fazla versin. Küçük haritada 10, oyunu yarıda bitiriyordu
-    kucuk: { sutun: 21, satir: 30, turSiniri: 18, sehir: 4, aralik: 7, sehirGeliri: 5 },
-    tam: { sutun: 35, satir: 51, turSiniri: 27, sehir: 4, aralik: 12, sehirGeliri: 10 },
+    // sehirGeliri: Taktikte bir şehir (ve düşmemiş başkent) her tur kaç kare fazla versin. Küçük haritada 10, oyunu yarıda bitiriyordu
+    // sonHamle: Taktikte tur sınırı dolunca başlayan oyuncunun son hamlesi (kare). Son sözü hep ikinci oyuncu söyleyince denge bozuluyordu
+    kucuk: { sutun: 21, satir: 30, turSiniri: 18, sehir: 4, aralik: 7, sehirGeliri: 5, sonHamle: 10 },
+    tam: { sutun: 35, satir: 51, turSiniri: 27, sehir: 4, aralik: 12, sehirGeliri: 10, sonHamle: 5 },
     // 0.20'den önceki tam defter: sadece o boyda yarım kalan oyunlar bitsin diye duruyor, yenisi "tam" ile başlar
-    defter: { sutun: 42, satir: 60, turSiniri: 27, sehir: 4, aralik: 14, sehirGeliri: 10, yenisi: "tam" },
+    defter: { sutun: 42, satir: 60, turSiniri: 27, sehir: 4, aralik: 14, sehirGeliri: 10, sonHamle: 5, yenisi: "tam" },
   },
 
   // Haritada boş kare 0, oyuncuların kareleri 1, 2... diye tutulur (OYUNCULAR sırası + 1)
@@ -117,7 +128,7 @@ const Woc = {
       zar: al("zar"), kup: al("kup"), cilt: al("cilt"),
       ana: al("ana"), geri: al("geri"), dur: al("dur"), sayfalar: [al("sayfa-1"), al("sayfa-2")],
       skorlar: [al("skor-1"), al("skor-2")], cubuk: al("cubuk-1"),
-      adlar: [al("ad-1"), al("ad-2")], yakin: al("yakin"), yaklas: al("yaklas"), uzaklas: al("uzaklas"), silgi: al("silgi"), ozet: al("ozet"),
+      adlar: [al("ad-1"), al("ad-2")], yakin: al("yakin"), yaklas: al("yaklas"), uzaklas: al("uzaklas"), silgi: al("silgi"), duvar: al("duvar"), ozet: al("ozet"),
       seri: al("seri"), sifirla: al("seri-sifirla"), kisiler: al("kisiler"), haber: al("haber"),
       tur: al("tur"), hak: al("hak"), teslim: al("teslim"),
     };
@@ -131,6 +142,12 @@ const Woc = {
     this.el.geri.addEventListener("click", () => this.geriAl());
     this.el.silgi.addEventListener("click", () => {
       this.silgi = !this.silgi;
+      this.duvarModu = false;
+      this.ciz();
+    });
+    this.el.duvar.addEventListener("click", () => {
+      this.duvarModu = !this.duvarModu;
+      this.silgi = false;
       this.ciz();
     });
     this.el.yakin.addEventListener("click", () => this.yakinDugme());
@@ -238,6 +255,11 @@ const Woc = {
     o.sehirler ||= []; // Şehirlerin orta kareleri (0.18'den önce başlamış oyunlarda şehir yok)
     // Başkentin boyu ve yeri sürümle değişti: yarım kalan oyunlarda da şimdiki yerine otursun
     if (o.baskentler?.length) o.baskentler = this.baskentleriKur(this.BOYLAR[o.boy].sutun, this.BOYLAR[o.boy].satir);
+    o.siper ||= []; // Son oynayanın korunan yerleri (orta kareleri): sırası gelen bunları alamaz
+    o.duvarlar ||= []; // Haritadaki duvarlar (bak: duvarParcalari)
+    o.duvarHak ||= [0, 0]; // Oyuncuların elindeki duvarlar
+    o.duvarKondu ||= []; // Son hamlede konan duvar
+    o.siperSecim ||= []; // Bu tur sipere girsin diye dokunulan yerler, en son dokunulan başta
     o.fetih ||= [0, 0, 0]; // Son hamlede: alınan şehir, geri alınan kendi başkenti, düşen rakip başkenti
     o.baskentler ||= []; // Başkentlerin orta kareleri, oyuncu sırasıyla (0.19'dan önce başlamış oyunlarda yok)
     o.haber ||= null; // Son hamlenin haberi: [oyuncu, boş yerden alınan, düşmandan alınan, kaybedilen, kuşatma]
@@ -346,21 +368,195 @@ const Woc = {
     return orta !== undefined && this.baskentSahibi(orta, this.turBasi()) !== o.sira + 1;
   },
 
-  // Başkent sağlam mı: bütün kareleri sahibinde ve rakip çevresini kapatmamış
-  baskentSaglamMi() {
-    const o = this.o, orta = o.baskentler[o.sira];
-    if (orta === undefined) return false;
-    const harita = Array.from(this.turBasi(), Number), alan = this.alan(orta, this.BASKENT_KENARI);
-    if (alan.some((i) => harita[i] !== o.sira + 1)) return false;
-    const disari = this.kenardanUlasilan(harita, 2 - o.sira);
-    return alan.some((i) => disari.has(i));
+  // Başkentin bu tura etkisi: Taktikte düşmediyse artı, Şanslı modda düştüyse eksi
+  baskentPayi() {
+    const o = this.o;
+    if (o.baskentler[o.sira] === undefined) return 0;
+    if (this.taktikMi()) return this.baskentDustuMu() ? 0 : this.BOYLAR[o.boy].sehirGeliri;
+    return this.baskentDustuMu() ? -this.BASKENT_CEZASI : 0;
   },
 
-  // Başkentin bu tura etkisi: sağlamsa artı, düştüyse eksi, tehlikedeyse 0
-  baskentPayi() {
-    if (this.baskentDustuMu()) return -this.BASKENT_CEZASI;
-    const gelir = this.BASKENT_GELIRI[this.o.mod];
-    return gelir && this.baskentSaglamMi() ? gelir : 0;
+  /* ---------- Siper (Taktik) ---------- */
+  // n. sayfa bu tur kaç yeri korur? Başkenti düşmüş oyuncunun sayfaları siper vermez
+  siperHakki(n) {
+    return (this.taktikMi() && !this.baskentDustuMu() && this.SIPERLER[n]) || 0;
+  },
+
+  // Oynanan sayfanın siper hakkı
+  turSiperi() {
+    const o = this.o;
+    return o.asama === "hamle" && !o.ekTur ? this.siperHakki(o.sayfalar[0]) : 0;
+  },
+
+  // Tur şimdi bitse sipere girebilecek yerler: tamamı sırası gelenin olan şehirler, sonra başkenti
+  siperAdaylari() {
+    const o = this.o, ben = o.sira + 1, harita = [...o.kareler];
+    this.kusatma().simdi.forEach((i) => (harita[i] = ben));
+    const baskent = o.baskentler[o.sira];
+    // İlk turlarda başkent zaten korunuyor, siper boşa gitmesin
+    const korunuyor = baskent === undefined || Math.floor((o.hamleSayisi + 1) / 2) + 1 <= this.BASKENT_KORUMASI;
+    return [
+      ...o.sehirler.filter((i) => this.sehirSahibi(i, harita) === ben),
+      ...(!korunuyor && this.alan(baskent, this.BASKENT_KENARI).every((i) => harita[i] === ben) ? [baskent] : []),
+    ];
+  },
+
+  // Tur şimdi bitse sipere girecek yerler: önce oyuncunun dokundukları, kalan hak sırayla dolar
+  siperler() {
+    const hak = this.turSiperi();
+    if (!hak) return [];
+    const adaylar = this.siperAdaylari(), secim = this.o.siperSecim.filter((i) => adaylar.includes(i));
+    return [...secim, ...adaylar.filter((i) => !secim.includes(i))].slice(0, hak);
+  },
+
+  // Orta karesi verilen şehrin ya da başkentin kareleri
+  yerinAlani(orta) {
+    return this.alan(orta, this.o.baskentler.includes(orta) ? this.BASKENT_KENARI : this.SEHIR_KENARI);
+  },
+
+  // Dokunulan karedeki sipere girebilecek yer. Hak hepsine yetiyorsa seçmeye gerek yok
+  siperYeri(kare) {
+    const hak = this.turSiperi();
+    if (!hak) return undefined;
+    const adaylar = this.siperAdaylari();
+    return adaylar.length > hak ? adaylar.find((i) => this.yerinAlani(i).includes(kare)) : undefined;
+  },
+
+  // Sırası gelenin bu tur alamayacağı yerlerin orta kareleri
+  korunanlar() {
+    const o = this.o, rakip = o.baskentler[1 - o.sira];
+    if (!this.taktikMi() || !this.suruyorMu()) return [];
+    const ilkTurlar = o.tur <= this.BASKENT_KORUMASI && !o.ekTur && rakip !== undefined && !o.siper.includes(rakip);
+    return ilkTurlar ? [...o.siper, rakip] : o.siper;
+  },
+
+  // Korunan yerlerin rakibe ait kareleri
+  kilitliler() {
+    const rakip = 2 - this.o.sira;
+    return new Set(this.korunanlar().flatMap((i) => this.yerinAlani(i)).filter((i) => this.o.kareler[i] === rakip));
+  },
+
+  /* ---------- Duvar (Taktik) ----------
+     Bir duvar tek sayıdır: ilk karesi × 2, dikse + 1.
+     Yatay duvar, ilk karesinin üst kenarından sağa; dik duvar, sol kenarından aşağı uzanır. */
+  duvarSigarMi(d, { sutun, satir }) {
+    const i = Math.floor(d / 2), c = i % sutun, r = Math.floor(i / sutun), son = this.DUVAR_BOYU - 1;
+    return d % 2 ? c > 0 && r + son < satir : r > 0 && r < satir && c + son < sutun;
+  },
+
+  // Duvarın ayırdığı kare çiftleri
+  duvarParcalari(d) {
+    const { sutun } = this.BOYLAR[this.o.boy], ilk = Math.floor(d / 2), [adim, karsi] = d % 2 ? [sutun, 1] : [1, sutun];
+    return Array.from({ length: this.DUVAR_BOYU }, (_, n) => [ilk + n * adim - karsi, ilk + n * adim]);
+  },
+
+  // Duvarların kapattığı geçişler ("küçük kare-büyük kare")
+  kapaliGecisler(duvarlar) {
+    if (this.gecisler?.duvarlar !== duvarlar || this.gecisler.boy !== this.o.boy)
+      this.gecisler = { duvarlar, boy: this.o.boy, kume: new Set(duvarlar.flatMap((d) => this.duvarParcalari(d).map((p) => p.join("-")))) };
+    return this.gecisler.kume;
+  },
+
+  // Karenin, arada duvar olmayan komşuları
+  acikKomsular(i, duvarlar = this.o.duvarlar) {
+    const kapali = this.kapaliGecisler(duvarlar);
+    return kapali.size ? this.komsular(i).filter((k) => !kapali.has(Math.min(i, k) + "-" + Math.max(i, k))) : this.komsular(i);
+  },
+
+  // Sırası gelenin toprağı duvara değiyor mu?
+  duvaraDeger(d) {
+    return this.duvarParcalari(d).flat().some((i) => this.o.kareler[i] === this.o.sira + 1);
+  },
+
+  // Bu duvar neden konamaz? Konabiliyorsa boş yazı
+  duvarEngeli(d) {
+    const o = this.o;
+    if (o.duvarKondu.length) return "Turda en fazla 1 duvar konur";
+    if (!o.duvarHak[o.sira]) return "Duvarın yok: 4, 5 ve 6. sayfalar kazandırır";
+    const kapali = this.kapaliGecisler(o.duvarlar);
+    if (this.duvarParcalari(d).some((p) => kapali.has(p.join("-")))) return "Burada zaten duvar var";
+    if (!this.duvaraDeger(d)) return "Duvar kendi toprağına değmeli";
+    // Haritanın her karesine hâlâ bir yol kalmalı
+    const yeni = [...o.duvarlar, d], gezilen = new Set([0]), sirada = [0];
+    while (sirada.length)
+      this.acikKomsular(sirada.pop(), yeni).forEach((i) => {
+        if (gezilen.has(i)) return;
+        gezilen.add(i);
+        sirada.push(i);
+      });
+    return gezilen.size < o.kareler.length ? "Duvarlar bir yeri tamamen kapatamaz" : "";
+  },
+
+  // Bu duvar neden yıkılamaz? Yıkılabiliyorsa boş yazı. Bu tur koyduğunu bedava geri alır
+  yikmaEngeli(d) {
+    const o = this.o;
+    if (o.duvarKondu.includes(d)) return "";
+    if (!this.duvaraDeger(d)) return "Yıkmak için toprağın duvara değmeli";
+    return o.kalan < this.DUVAR_YIKMA ? `Duvar yıkmak ${this.DUVAR_YIKMA} kare tutar` : "";
+  },
+
+  // Parmağın altındaki çizgi: { d: duvar, var: orada duvar var mı }
+  duvarBul(e) {
+    const boy = this.BOYLAR[this.o.boy], { sutun, satir } = boy, { x, y } = this.oranBul(e), g = this.gorus, gor = this.gorunen();
+    const c = (g.x + x * gor.x) * sutun, r = (g.y + y * gor.y) * satir;
+    if (c < 0 || r < 0 || c >= sutun || r >= satir) return null;
+    // Yarım kareden yakındaki duvar
+    let yakin = null, enAz = 0.5;
+    this.o.duvarlar.forEach((d) => {
+      const i = Math.floor(d / 2), c0 = i % sutun, r0 = Math.floor(i / sutun), [boyuna, enine] = d % 2 ? [r - r0, c - c0] : [c - c0, r - r0];
+      if (boyuna < 0 || boyuna > this.DUVAR_BOYU || Math.abs(enine) >= enAz) return;
+      enAz = Math.abs(enine);
+      yakin = d;
+    });
+    if (yakin !== null) return { d: yakin, var: true };
+    // Yoksa en yakın çizgiye, ortası parmağın altında kalacak şekilde
+    const sikistir = (n, az, cok) => Math.min(cok, Math.max(az, n)), once = Math.floor(this.DUVAR_BOYU / 2);
+    const dik = Math.abs(c - Math.round(c)) < Math.abs(r - Math.round(r));
+    const c0 = dik ? sikistir(Math.round(c), 1, sutun - 1) : sikistir(Math.floor(c) - once, 0, sutun - this.DUVAR_BOYU);
+    const r0 = dik ? sikistir(Math.floor(r) - once, 0, satir - this.DUVAR_BOYU) : sikistir(Math.round(r), 1, satir - 1);
+    return { d: (r0 * sutun + c0) * 2 + (dik ? 1 : 0), var: false };
+  },
+
+  // Parmak kalktı: duvarı koyar ya da yıkar
+  duvarIsle(hedef) {
+    const o = this.o;
+    if (!hedef) return;
+    const engel = hedef.var ? this.yikmaEngeli(hedef.d) : this.duvarEngeli(hedef.d);
+    if (engel) return bildir(engel);
+    this.gecmis.push(this.anlik());
+    if (!hedef.var) {
+      o.duvarlar = [...o.duvarlar, hedef.d];
+      o.duvarKondu = [hedef.d];
+      o.duvarHak = o.duvarHak.map((n, i) => n - (i === o.sira));
+      Efekt.boya();
+    } else {
+      o.duvarlar = o.duvarlar.filter((d) => d !== hedef.d);
+      if (o.duvarKondu.includes(hedef.d)) {
+        o.duvarKondu = [];
+        o.duvarHak = o.duvarHak.map((n, i) => n + (i === o.sira));
+      } else o.kalan -= this.DUVAR_YIKMA;
+      Efekt.sil();
+    }
+    this.duvarModu = false;
+  },
+
+  // Geri al için haritanın o anki hali
+  anlik() {
+    const { kareler, kalan, silinen, duvarlar, duvarHak, duvarKondu } = this.o;
+    return { kareler: [...kareler], kalan, silinen: [...silinen], duvarlar, duvarHak, duvarKondu };
+  },
+
+  // Haritada çizgi değil tek dokunuş: sipere girecek yeri seçer ya da neden alınamadığını söyler
+  dokunuldu(kare) {
+    const o = this.o, yer = this.siperYeri(kare);
+    if (yer !== undefined) {
+      o.siperSecim = [yer, ...o.siperSecim.filter((i) => i !== yer)];
+      return;
+    }
+    if (!o.kalan || !this.kilitliler().has(kare)) return;
+    const baskentMi = this.yerinAlani(o.baskentler[1 - o.sira]).includes(kare);
+    if (baskentMi && o.tur <= this.BASKENT_KORUMASI) bildir(`İlk ${this.BASKENT_KORUMASI} turda başkente girilemez`);
+    else bildir(`Bu ${baskentMi ? "başkent" : "şehir"} siperde, bu tur alınamaz`);
   },
 
   // Taktik modunda n. sayfanın verdiği kare (şehir ve başkent hariç)
@@ -403,6 +599,10 @@ const Woc = {
           k.oyuncular.every(kisiMi) && ulkesi(k.oyuncular[0]) !== ulkesi(k.oyuncular[1]))) &&
       (k.sehirler === undefined || (sayilar(k.sehirler, 20) && k.sehirler.every((i) => i < b.sutun * b.satir))) &&
       (k.baskentler === undefined || (sayilar(k.baskentler, 2) && k.baskentler.every((i) => i < b.sutun * b.satir))) &&
+      ["siper", "siperSecim"].every((ad) => k[ad] === undefined || (sayilar(k[ad], 20) && k[ad].every((i) => i < b.sutun * b.satir))) &&
+      (k.duvarlar === undefined || (sayilar(k.duvarlar, 200) && k.duvarlar.every((d) => this.duvarSigarMi(d, b)))) &&
+      (k.duvarKondu === undefined || (sayilar(k.duvarKondu, 1) && k.duvarKondu.every((d) => this.duvarSigarMi(d, b)))) &&
+      (k.duvarHak === undefined || (sayilar(k.duvarHak, 2) && k.duvarHak.length === 2)) &&
       (k.teslim === undefined || typeof k.teslim === "boolean") &&
       (k.fetih === undefined || (sayilar(k.fetih, 3) && k.fetih.length === 3)) &&
       (k.haber === undefined || k.haber === null || (sayilar(k.haber, 5) && k.haber.length === 5 && k.haber[0] < 2)) &&
@@ -445,7 +645,7 @@ const Woc = {
 
   alinabilirMi(i) {
     const ben = this.o.sira + 1;
-    return this.o.kareler[i] !== ben && this.komsular(i).some((k) => this.o.kareler[k] === ben);
+    return this.o.kareler[i] !== ben && this.acikKomsular(i).some((k) => this.o.kareler[k] === ben) && !this.kilitliler().has(i);
   },
 
   /* ---------- Ana düğme: o anda yapılacak iş ----------
@@ -569,6 +769,9 @@ const Woc = {
     o.eller[o.sira] = o.eller[o.sira].filter((s) => s !== n);
     if (!o.eller[o.sira].length) o.eller[o.sira] = this.yeniEller()[0]; // Dokuzu da bitti: yeni deste
     o.bas = o.kareler.join("");
+    o.siperSecim = [];
+    o.duvarKondu = [];
+    if (this.DUVARLAR[n] && !this.baskentDustuMu()) o.duvarHak = o.duvarHak.map((d, i) => d + (i === o.sira ? this.DUVARLAR[n] : 0));
     o.kalan = this.hakHesapla(this.sayfaKaresi(n));
     o.asama = "hamle";
   },
@@ -723,8 +926,13 @@ const Woc = {
       this.turKaydi();
       Efekt.turBitti();
     } else {
-      const alinan = this.kusatma().simdi;
+      const alinan = this.kusatma().simdi, siper = this.siperler(), baskent = o.baskentler[o.sira];
+      const dusmustu = !o.ekTur && this.baskentDustuMu();
       alinan.forEach((i) => (o.kareler[i] = o.sira + 1));
+      // Düşen başkentini bu tur geri alan, rakibinin sonraki turunda onu kaybetmez
+      if (dusmustu && this.baskentSahibi(baskent, o.kareler) === o.sira + 1) siper.push(baskent);
+      o.siper = siper;
+      o.siperSecim = [];
       if (alinan.length) {
         bildir(`${this.OYUNCULAR[o.sira].ad} kuşattı: +${alinan.length} kare`);
         Efekt.kusatma();
@@ -739,9 +947,10 @@ const Woc = {
         o.sira = 1 - o.sira;
         o.asama = "hamle";
         o.sayfalar = [];
+        o.duvarKondu = [];
         o.silinen = [];
         o.bas = o.kareler.join("");
-        o.kalan = this.SON_HAMLE;
+        o.kalan = this.BOYLAR[o.boy].sonHamle;
         o.hamleSayisi++;
         this.gecmis = [];
         this.cizgi = null;
@@ -790,7 +999,7 @@ const Woc = {
   // Rakibin son hamlesi: sıra yeni gelince, oyuncu sayfasını açana kadar gösterilir
   sonHamleKareleri() {
     const o = this.o;
-    const sonSoz = o.ekTur && o.asama === "hamle" && o.kalan === this.SON_HAMLE;
+    const sonSoz = o.ekTur && o.asama === "hamle" && o.kalan === this.BOYLAR[o.boy].sonHamle;
     return o.asama === "kitap" || sonSoz ? o.sonHamle : [];
   },
 
@@ -820,6 +1029,7 @@ const Woc = {
     this.o.sira = kazanan;
     this.o.kalan = 0;
     this.o.silinen = [];
+    this.o.siper = [];
     this.gecmis = [];
     this.cizgi = null;
     if (this.o.berabere) Efekt.beraberlik();
@@ -842,9 +1052,9 @@ const Woc = {
   // Sırası gelen oyuncunun çevresini kapattığı, duvara yakınlık sırasıyla.
   // Kâğıdın kenarından, oyuncunun karelerine basmadan ulaşılamayan yerler kuşatılmıştır.
   kusatma() {
-    const k = this.o.kareler, ben = this.o.sira + 1, gezilen = this.kenardanUlasilan(k, ben);
+    const k = this.o.kareler, ben = this.o.sira + 1, gezilen = this.kenardanUlasilan(k, ben), kilitli = this.kilitliler();
     // Kalanlar kuşatılmış demektir. Duvara değenlerden içeriye doğru sırala
-    const ic = new Set(k.flatMap((sahip, i) => (sahip !== ben && !gezilen.has(i) ? [i] : [])));
+    const ic = new Set(k.flatMap((sahip, i) => (sahip !== ben && !gezilen.has(i) && !kilitli.has(i) ? [i] : [])));
     const sirali = [...ic].filter((i) => this.komsular(i).some((n) => k[n] === ben));
     sirali.forEach((i) => ic.delete(i));
     for (let s = 0; s < sirali.length; s++) {
@@ -901,7 +1111,9 @@ const Woc = {
       sirada.push(i);
     };
     o.kareler.forEach((_, i) => Number(o.bas[i]) === ben && ekle(i));
-    while (sirada.length) this.komsular(sirada.pop()).forEach(ekle);
+    // Bu tur konan duvar sayılmaz: önce kare alınıp sonra arkasına duvar çekilmiş olabilir
+    const duvarlar = o.duvarlar.filter((d) => !o.duvarKondu.includes(d));
+    while (sirada.length) this.acikKomsular(sirada.pop(), duvarlar).forEach(ekle);
     return o.kareler.flatMap((k, i) => (k === ben && !bagli.has(i) ? [i] : []));
   },
 
@@ -909,9 +1121,7 @@ const Woc = {
     if (!this.izinli()) return;
     const son = this.gecmis.pop();
     if (!son) return;
-    this.o.kareler = son.kareler;
-    this.o.kalan = son.kalan;
-    this.o.silinen = son.silinen;
+    Object.assign(this.o, son);
     this.kaydet();
     this.ciz();
   },
@@ -1033,6 +1243,8 @@ const Woc = {
   boyanirMi({ c, r }) {
     const o = this.o, { sutun, satir } = this.BOYLAR[o.boy], ben = o.sira + 1;
     if (this.mesgul || !this.izinli() || !["hamle", "kayip"].includes(o.asama)) return false;
+    if (this.duvarModu) return true;
+    if (!this.silgi && c >= 0 && r >= 0 && c < sutun && r < satir && this.siperYeri(r * sutun + c) !== undefined) return true;
     if (!this.silgi && o.kalan <= 0) return false;
     for (let y = Math.max(0, r - 1); y <= Math.min(satir - 1, r + 1); y++)
       for (let x = Math.max(0, c - 1); x <= Math.min(sutun - 1, c + 1); x++) {
@@ -1080,6 +1292,10 @@ const Woc = {
   cizgiBirak() {
     const cizgi = this.cizgi;
     if (!cizgi) return;
+    if (cizgi.duvar) {
+      this.cizgi = null;
+      return this.ciz();
+    }
     if (cizgi.bekle) {
       // Daha hiçbir şey boyanmadı
       clearTimeout(cizgi.bekle);
@@ -1096,9 +1312,14 @@ const Woc = {
     if (this.mesgul || !this.izinli() || this.cizgi || ![0, 2].includes(e.button) || !["hamle", "kayip"].includes(this.o.asama)) return;
     e.preventDefault();
     try { this.el.tahta.setPointerCapture(e.pointerId); } catch {}
+    if (this.duvarModu && e.button === 0) {
+      this.cizgi = { no: e.pointerId, duvar: true, hedef: this.duvarBul(e) };
+      return this.cizimIste();
+    }
+    const yer = this.yerBul(e);
     this.cizgi = {
-      no: e.pointerId, yer: this.yerBul(e), sil: e.button === 2 || !!this.silgi, degisti: false, zaman: performance.now(),
-      once: { kareler: [...this.o.kareler], kalan: this.o.kalan, silinen: [...this.o.silinen] },
+      no: e.pointerId, yer, ilk: yer, sil: e.button === 2 || !!this.silgi, degisti: false, zaman: performance.now(),
+      once: this.anlik(),
     };
     // Dokunuşta ilk kare azıcık bekler: ikinci parmak gelirse oyuncu yakınlaştırıyordur
     if (e.pointerType === "touch") this.cizgi.bekle = setTimeout(() => this.ilkKare(), this.IKINCI_PARMAK);
@@ -1114,6 +1335,10 @@ const Woc = {
 
   cizgiSurdur(e) {
     if (!this.cizgi || e.pointerId !== this.cizgi.no || this.cizgi.bekle) return;
+    if (this.cizgi.duvar) {
+      this.cizgi.hedef = this.duvarBul(e);
+      return this.cizimIste();
+    }
     // Hızlı sürükleyince arada atlanan kareleri de gez (hep kenardan komşuya geçerek)
     const hedef = this.yerBul(e), yol = [];
     let { c, r } = this.cizgi.yer;
@@ -1150,13 +1375,22 @@ const Woc = {
 
   cizgiBitir(e) {
     if (!this.cizgi || e.pointerId !== this.cizgi.no) return;
+    if (this.cizgi.duvar) {
+      const { hedef } = this.cizgi;
+      this.cizgi = null;
+      if (e.type === "pointerup") this.duvarIsle(hedef);
+      this.kaydet();
+      return this.ciz();
+    }
     if (this.cizgi.bekle && e.type === "pointerup") {
       // Çok kısa dokunuş ya da hızlı çizgi
       this.ilkKare();
       this.cizgiSurdur(e);
     }
     clearTimeout(this.cizgi.bekle);
-    if (this.cizgi.degisti) this.gecmis.push(this.cizgi.once);
+    const { ilk, yer, sil, degisti, once } = this.cizgi, { sutun, satir } = this.BOYLAR[this.o.boy];
+    if (degisti) this.gecmis.push(once);
+    else if (!sil && ilk.c === yer.c && ilk.r === yer.r && ilk.c >= 0 && ilk.r >= 0 && ilk.c < sutun && ilk.r < satir) this.dokunuldu(ilk.r * sutun + ilk.c);
     this.cizgi = null;
     this.kaydet();
     this.ciz();
@@ -1217,6 +1451,7 @@ const Woc = {
       this.gorusDonsun = true;
       this.hamleNo = hamleNo;
       this.silgi = false;
+      this.duvarModu = false;
       this.gorus = this.gorusSinirla(1, 0, 0);
       this.tutma = null;
     }
@@ -1273,6 +1508,11 @@ const Woc = {
     this.el.silgi.classList.toggle("secili", !!this.silgi);
     this.el.silgi.setAttribute("aria-pressed", !!this.silgi);
     this.el.silgi.textContent = o.asama === "kayip" ? "Geri koy" : "Silgi";
+    // Duvar: elde duvar varken koymak, haritada duvar varken yıkmak için
+    this.el.duvar.classList.toggle("gizli", !bende || !this.taktikMi() || o.asama !== "hamle" || !(o.duvarHak[o.sira] || o.duvarlar.length));
+    this.el.duvar.classList.toggle("secili", !!this.duvarModu);
+    this.el.duvar.setAttribute("aria-pressed", !!this.duvarModu);
+    this.el.duvar.textContent = `Duvar ${o.duvarHak[o.sira]}`;
     // Karar anında "Geri al"ın yerine "Dur" düğmesi gelir
     const karar = this.kararAni() && bende;
     this.el.geri.classList.toggle("gizli", karar);
@@ -1295,7 +1535,7 @@ const Woc = {
   turHakki() {
     const o = this.o;
     if (!["hamle", "kayip"].includes(o.asama)) return 0;
-    if (o.ekTur) return this.SON_HAMLE;
+    if (o.ekTur) return this.BOYLAR[o.boy].sonHamle;
     if (o.asama === "kayip") return this.kayipMiktari();
     if (this.taktikMi()) return this.hakHesapla(this.sayfaKaresi(o.sayfalar[0]));
     return this.hakHesapla(o.sayfalar.length === 1 ? (o.sayfalar[0] % 10) * this.DUR_KATI : this.fark() * 10);
@@ -1313,7 +1553,11 @@ const Woc = {
       const n = Number(d.dataset.sayfa), kare = this.sayfaKaresi(n) + ek;
       d.disabled = this.mesgul || !o.eller[o.sira].includes(n);
       d.lastElementChild.textContent = kare; // Şehir geliri ve başkent cezasıyla birlikte
-      d.setAttribute("aria-label", `${n}. sayfa, ${kare} kare`);
+      const siper = secim ? this.siperHakki(n) : 0;
+      const duvar = secim && !this.baskentDustuMu() ? this.DUVARLAR[n] || 0 : 0;
+      d.dataset.siper = siper || "";
+      d.dataset.duvar = duvar || "";
+      d.setAttribute("aria-label", `${n}. sayfa, ${kare} kare${siper ? `, ${siper} yer sipere girer` : ""}${duvar ? `, ${duvar} duvar kazandırır` : ""}`);
     });
     document.querySelectorAll(".woc-mod").forEach((d) => d.classList.toggle("secili", d.dataset.mod === o.mod));
     document.querySelectorAll(".woc-kural").forEach((u) => u.classList.toggle("gizli", u.dataset.mod !== o.mod));
@@ -1554,17 +1798,24 @@ const Woc = {
     }
     if (this.taktikMi() && o.asama === "kitap") {
       const paylar = [sehir ? `${sehir} şehir +${this.sehirGeliri()}` : "", baskent > 0 ? `başkent +${baskent}` : ""].filter(Boolean).join(", ");
-      const hesap = baskent < 0 ? `Başkentin düştü: her tur −${this.BASKENT_CEZASI} kare`
-        : !baskent && o.baskentler.length ? `Başkent tehlikede${paylar ? `, ${paylar}` : ": bonusu yok"}`
+      const hesap = this.baskentDustuMu() ? `Başkentin düştü: geliri, siper ve duvar yok${paylar ? `, ${paylar}` : ""}`
         : paylar ? `Sayfa seç: ${paylar}` : "Aşağıdan bir sayfa seç";
       return { durum: `Sıra: ${ad}`, hesap, dugme: "" };
     }
     if (this.taktikMi() && o.asama === "hamle") {
       const { simdi, sonra } = this.kusatma();
       let hesap = `Sayfa ${this.sayfaKaresi(o.sayfalar[0])}${ek} = ${this.turHakki()}${ek ? "" : " kare"}`;
-      if (o.ekTur) hesap = `Oyunun son hamlesi: ${this.SON_HAMLE} kare`;
-      if (simdi.length) hesap = `Kuşatma: tur bitince +${simdi.length} kare`;
-      if (sonra.length && !o.ekTur) hesap = `Kuşatma: şimdi +${simdi.length}, sonraya ${sonra.length} kare`;
+      const siperHakki = this.turSiperi();
+      if (siperHakki) {
+        const adet = this.siperler().length;
+        if (!adet) hesap = `Siper: tamamını aldığın ${siperHakki} yer korunur`;
+        else if (this.siperAdaylari().length > adet) hesap = `Siper: ${adet} yer. Değiştirmek için birine dokun`;
+        else hesap = `Siper: ${adet}/${siperHakki} yer korunacak`;
+      }
+      if (this.duvarModu) hesap = o.duvarHak[o.sira] && !o.duvarKondu.length ? `Çizgiye dokun: koy. Duvara dokun: yık (${this.DUVAR_YIKMA} kare)` : `Yıkmak için duvara dokun (${this.DUVAR_YIKMA} kare)`;
+      if (o.ekTur) hesap = `Oyunun son hamlesi: ${this.BOYLAR[o.boy].sonHamle} kare`;
+      if (simdi.length && !this.duvarModu) hesap = `Kuşatma: tur bitince +${simdi.length} kare`;
+      if (sonra.length && !o.ekTur && !this.duvarModu) hesap = `Kuşatma: şimdi +${simdi.length}, sonraya ${sonra.length} kare`;
       return { durum: o.kalan ? `${ad}: ${o.kalan} hamle` : `${ad}: hamlen bitti`, hesap, dugme: "Turu bitir" };
     }
     if (o.asama === "bitti") return { durum: `${ad} kazandı!`, hesap: `${o.tur}. turda bitti`, dugme: "Yeni oyun" };
@@ -1661,6 +1912,63 @@ const Woc = {
         x.lineWidth = Math.max(1, k * kalin);
         x.strokeRect(x0, y0, x1 - x0, y1 - y0);
       });
+    });
+  },
+
+  // Duvarlar: taş örgü. Rakibin son koyduğu sarı çerçeveyle, parmağın altındaki soluk görünür
+  duvarlariCiz(X, Y, k) {
+    const x = this.cizim, o = this.o, { sutun } = this.BOYLAR[o.boy];
+    const ciz = (d, dis, ic) => {
+      const i = Math.floor(d / 2), c = i % sutun, r = Math.floor(i / sutun), dik = d % 2;
+      const cizgi = (renk, kalin, kesik = []) => {
+        x.beginPath();
+        x.moveTo(X(c), Y(r));
+        x.lineTo(X(dik ? c : c + this.DUVAR_BOYU), Y(dik ? r + this.DUVAR_BOYU : r));
+        x.strokeStyle = renk;
+        x.lineWidth = Math.max(2, k * kalin);
+        x.setLineDash(kesik);
+        x.stroke();
+        x.setLineDash([]);
+      };
+      x.lineCap = "square";
+      cizgi(dis, 0.5);
+      cizgi(ic, 0.3);
+      x.lineCap = "butt";
+      cizgi("rgba(20, 24, 26, 0.55)", 0.3, [k * 0.07, k * 0.43]); // Taşların arası
+    };
+    const yeni = o.asama === "kitap" ? o.duvarKondu : [];
+    o.duvarlar.forEach((d) => ciz(d, yeni.includes(d) ? "#ffe27a" : "#14181a", "#c4bba6"));
+    const hedef = this.cizgi && this.cizgi.duvar && this.cizgi.hedef;
+    if (!hedef) return;
+    // Yeşil: konur, turuncu: yıkılır, kırmızı: olmaz
+    const engel = hedef.var ? this.yikmaEngeli(hedef.d) : this.duvarEngeli(hedef.d);
+    ciz(hedef.d, "#14181a", engel ? "#e2452f" : hedef.var ? "#f2a33a" : "#7ed67a");
+  },
+
+  // Siperdeki yerler: çelik çerçeve ve sağ üst köşesinde kalkan
+  siperleriCiz(X, Y, k) {
+    const x = this.cizim, { sutun } = this.BOYLAR[this.o.boy];
+    new Set([...this.korunanlar(), ...this.siperler()]).forEach((orta) => {
+      const alan = this.yerinAlani(orta), ilk = alan[0], son = alan[alan.length - 1];
+      const x0 = X(ilk % sutun), y0 = Y(Math.floor(ilk / sutun)), x1 = X((son % sutun) + 1), y1 = Y(Math.floor(son / sutun) + 1);
+      x.lineJoin = "round";
+      [["#14181a", 0.42], ["#dfe8ec", 0.24]].forEach(([renk, kalin]) => {
+        x.strokeStyle = renk;
+        x.lineWidth = Math.max(2, k * kalin);
+        x.strokeRect(x0, y0, x1 - x0, y1 - y0);
+      });
+      const b = Math.max(6, k * 0.72), ox = x1 - k * 0.15, oy = y0 + k * 0.15; // b: kalkanın yarı boyu
+      x.beginPath();
+      x.moveTo(ox, oy - b);
+      x.lineTo(ox + b * 0.8, oy - b * 0.65);
+      x.quadraticCurveTo(ox + b * 0.85, oy + b * 0.5, ox, oy + b);
+      x.quadraticCurveTo(ox - b * 0.85, oy + b * 0.5, ox - b * 0.8, oy - b * 0.65);
+      x.closePath();
+      x.fillStyle = "#dfe8ec";
+      x.strokeStyle = "#14181a";
+      x.lineWidth = Math.max(1.5, k * 0.14);
+      x.fill();
+      x.stroke();
     });
   },
 
@@ -1762,6 +2070,8 @@ const Woc = {
     this.baskentleriCiz(X, Y, k);
     this.sehirleriCiz(X, Y, k);
     this.OYUNCULAR.forEach((_, n) => this.bayrakCiz(n, X, Y, k));
+    this.siperleriCiz(X, Y, k);
+    this.duvarlariCiz(X, Y, k);
 
     // Kuşatılan bölge: tur bitince alınacak kareler, ortalarında birer noktayla gösterilir
     if (this.taktikMi() && this.o.asama === "hamle") {

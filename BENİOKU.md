@@ -88,9 +88,15 @@ Kareli defterde oynanan ülke savaşı. Şimdilik aynı cihazda 2 kişilik; 4 ve
   Kullanılan sayfa gider, dokuzu da bitince hepsi geri gelir.
 - **Kuşatma:** Bir bölgenin çevresi tamamen kapatılırsa tur bitince içindeki boş ve düşman kareleri de alınır.
   Kâğıdın kenarı duvar sayılmaz. Bir turda en fazla 40 kare dolar, kalanı çember kapalı kaldıkça sonraki turlarda.
-- Kimse yok olmazsa küçük haritada 18, tam defterde 27 tur sonunda başlayan 15 karelik bir hamle daha yapar,
+- **Siper:** 1, 2 ve 3. sayfalar tur bitince 3, 2 ve 1 yeri korur. Tamamı oyuncunun olan şehir ya da başkent,
+  rakibin sonraki turunda alınamaz ve kuşatılamaz. Hak yetmezse oyuncu haritada dokunarak seçer.
+  Şehir tek kareyle bozulduğu için küçük haritada gelir neredeyse hiç alınamıyordu, siper bunun için kondu.
+- **Duvar:** 4, 5 ve 6. sayfalar 2, 2 ve 1 duvar kazandırır, kullanılmayan birikir. İki kare arasındaki çizgiye konur,
+  3 kare uzunluğundadır, iki oyuncuyu da engeller. Turda en fazla 1 tane, kendi toprağına değecek yere konur;
+  haritanın hiçbir yerini tamamen kapatamaz, kuşatmada sayılmaz. Duvara değen oyuncu 5 kareye yıkar.
+- Kimse yok olmazsa küçük haritada 18, tam defterde 27 tur sonunda başlayan bir hamle daha yapar (küçükte 10, tam defterde 5 kare),
   sonra çok karesi olan kazanır (son hamleyi hep ikinci oyuncu yapınca denge bozuluyordu).
-- Sayılar `woc/js/oyun.js` içindedir: `SAYFA_KATI`, `SAYFA_EKI`, `KUSATMA_HIZI`, `SON_HAMLE`, `turSiniri`.
+- Sayılar `woc/js/oyun.js` içindedir: `SAYFA_KATI`, `SAYFA_EKI`, `KUSATMA_HIZI`, `SIPERLER`, `DUVARLAR`, `DUVAR_BOYU`, `DUVAR_YIKMA`, `BASKENT_KORUMASI`, `turSiniri`, `sonHamle`.
 
 **Şanslı mod** ve ortak kurallar:
 
@@ -107,9 +113,11 @@ Kareli defterde oynanan ülke savaşı. Şimdilik aynı cihazda 2 kişilik; 4 ve
   Şanslı modda 2 kare (`SEHIR_GELIRI`) fazla verir. Bir karesi bile eksilirse gelir kesilir.
   Yerleri her oyunda rastgeledir ama simetriktir, iki ülke de aynı uzaklıkta başlar.
   Şanslı modda eksi gelen turda, Taktik modunda da oyunun son hamlesinde şehir geliri yoktur.
-- **Başkent:** Başlangıç ülkesinin tam ortasındaki 4 × 4 alandır. Taktikte sağlam başkent her tur 2 kare fazla verir (`BASKENT_GELIRI`);
-  rakip bir karesine girerse ya da çevresini kapatırsa bonus kesilir. En az 9 karesi sahibinde değilse düşer, o zaman her tur 2 kare eksik alınır
-  (`BASKENT_CEZASI`), geri alınca ceza biter. Kayıp turunda ve oyunun son hamlesinde ceza yoktur.
+- **Başkent:** Başlangıç ülkesinin tam ortasındaki 4 × 4 alandır. En az 9 karesi sahibinde değilse düşer.
+  Taktikte düşmemiş başkent her tur bir şehir kadar gelir verir (`sehirGeliri`). Turuna başkenti düşmüş başlayan bu geliri
+  alamaz, sayfaları da siper ve duvar vermez. İlk 3 turda başkentlere girilemez (`BASKENT_KORUMASI`); geri alınan başkent
+  rakibin sonraki turunda alınamaz, yoksa düşen oyuncu toparlanamıyordu.
+  Şanslı modda başkenti düşen her tur 2 kare eksik alır (`BASKENT_CEZASI`), kayıp turunda ceza yoktur.
   Kenarı (`BASKENT_KENARI`) çift sayı olmalı, yoksa 10 karelik ülkenin ortasına tam oturmaz.
   Rengi `woc/js/ulkeler.js` içindeki `baskent` değeridir, ülke renginin açık ya da koyu tonu.
 - Bölünen ülkenin kopan parçası kaybedilmez. Hiç karesi kalmayan elenir.
@@ -209,6 +217,8 @@ GNLK'den ayrı, linkle oynanan sürüm. Yerelde: http://localhost:8765/woc/index
 
 | Sürüm | Tarih | Değişiklik |
 |---|---|---|
+| 0.29.0 | 29 Aralık 2026 | War of Countries: Taktikte 4-5-6 sayfaları duvar kazandırır, duvar yolu keser ve 5 kareye yıkılır; tam defterde son hamle 5 kare |
+| 0.28.0 | 29 Aralık 2026 | War of Countries: Taktikte 1-2-3 sayfaları şehirleri ve başkenti sipere alır; başkent bir şehir kadar gelir verir, düşünce siper kapanır; küçük haritada son hamle 10 kare |
 | 0.27.0 | 29 Aralık 2026 | War of Countries: telefonda uygulama gibi tam ekran oyun, menü, kolay yakınlaştırma (− ve +, tek parmakla kaydırma), Android'e yükleme |
 | 0.26.0 | 29 Aralık 2026 | War of Countries: İspanya, Brezilya, Arjantin ve Hindistan bayraklarının eksik detayları eklendi |
 | 0.25.0 | 29 Aralık 2026 | War of Countries: sırası gelen teslim olabilir; online oyun silinebilir, 7 gün dokunulmayan odalar kendiliğinden silinir |
