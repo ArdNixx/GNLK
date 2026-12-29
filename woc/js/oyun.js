@@ -31,6 +31,17 @@
      Boş kare de düşman karesi de 1 hamledir.
    - Ülke parçalara bölünebilir, kopan parça kaybedilmez.
    - Hiç karesi kalmayan elenir, sona kalan kazanır.
+
+   ŞEHİRLER (iki modda da)
+   - Her oyunda haritaya yeniden dağılır, iki tarafa göre simetriktir.
+   - Şehir 3×3 karedir. Karelerinin yarısından fazlasını (en az 5) alan şehrin sahibidir.
+   - Turuna şehirle başlayan, şehir başına SEHIR_GELIRI kare fazla alır.
+     Kayıp turunda ve oyunun son hamlesinde şehir geliri yoktur.
+
+   BAŞKENT (iki modda da)
+   - Her ülkenin başkenti, başladığı yerin ortasındaki 4×4 alandır. Yarısından fazlası (en az 9 kare) sahibinde değilse düşmüştür.
+   - Turuna başkenti elinde olmadan başlayan BASKENT_CEZASI kare eksik alır (hakkı sıfırın altına inmez).
+     Geri alınca ceza biter. Kayıp turunda ve oyunun son hamlesinde ceza yoktur.
    ============================================================ */
 
 const Woc = {
@@ -47,6 +58,14 @@ const Woc = {
   DUR_KATI: 2, // İlk sayfada durunca rakamın kaç katı kare alınsın
   KAYIP_ORANI: 3, // Kaç turda bir kayıp gelsin (3 = üçte bir ihtimal)
 
+  // 6 şehir ve 3 kare denendi: şehirlere geç kalan, oyunların çoğunda haritadan siliniyordu
+  SEHIR_GELIRI: 2, // Bir şehir her tur kaç kare fazla versin
+
+  BASKENT_CEZASI: 2, // Başkenti elinde olmayan her tur kaç kare eksik alsın
+  // Alanların bir kenarı (kare). Ülke 10 kare olduğu için başkent çift sayı olmalı, yoksa tam ortaya oturmaz
+  SEHIR_KENARI: 3, // Tek sayı olmalı
+  BASKENT_KENARI: 4,
+
   // Animasyon süreleri (ms). css/woc.css'teki sürelerle aynı olmalı
   ZAR_SURESI: 1500, // Zarın yuvarlanması
   KAPAK_SURESI: 1250, // Kitabın kayarak ortaya gelip kapağının açılması
@@ -58,15 +77,18 @@ const Woc = {
   // Harita boyları: sütun × satır
   BOYLAR: {
     // turSiniri: Taktik modunda oyunun en fazla kaç tur süreceği (her 9 tur bir deste)
-    kucuk: { sutun: 21, satir: 30, turSiniri: 18 },
-    defter: { sutun: 42, satir: 60, turSiniri: 27 },
+    // sehir: şehir sayısı (çift olmalı, her şehrin karşı tarafta bir eşi var), aralik: şehirler arası en az kaç kare
+    kucuk: { sutun: 21, satir: 30, turSiniri: 18, sehir: 4, aralik: 7 },
+    tam: { sutun: 35, satir: 51, turSiniri: 27, sehir: 4, aralik: 12 },
+    // 0.20'den önceki tam defter: sadece o boyda yarım kalan oyunlar bitsin diye duruyor, yenisi "tam" ile başlar
+    defter: { sutun: 42, satir: 60, turSiniri: 27, sehir: 4, aralik: 14, yenisi: "tam" },
   },
 
   // Haritada boş kare 0, oyuncuların kareleri 1, 2... diye tutulur (OYUNCULAR sırası + 1)
   get OYUNCULAR() {
     return ((this.o && this.o.oyuncular) || this.ILK_OYUNCULAR).map(({ ulke }) => {
-      const { ad, den, renk } = ULKELER[ulke];
-      return { ulke, ad, den, renk, koyu: this.koyult(renk) };
+      const { ad, den, renk, baskent } = ULKELER[ulke];
+      return { ulke, ad, den, renk, baskent, koyu: this.koyult(renk) };
     });
   },
   // Ülkenin sınır çizgisi: renginin koyusu
@@ -113,8 +135,6 @@ const Woc = {
       const d = document.createElement("button"), kare = document.createElement("small");
       d.className = "woc-sec";
       d.dataset.sayfa = n;
-      d.setAttribute("aria-label", `${n}. sayfa, ${n * this.SAYFA_KATI} kare`);
-      kare.textContent = n * this.SAYFA_KATI;
       d.append(String(n), kare);
       d.addEventListener("click", () => this.sayfaSec(n));
       this.el.el.append(d);
@@ -200,6 +220,11 @@ const Woc = {
     o.sayim ||= [this.kareSayisi(0), this.kareSayisi(1)]; // Her hamleden sonra iki oyuncunun kareleri, art arda
     o.rekor ||= { hamle: null, kusatma: null }; // [oyuncu, kare, tur]
     o.sonHamle ||= []; // Son hamlede değişen kareler
+    o.sehirler ||= []; // Şehirlerin orta kareleri (0.18'den önce başlamış oyunlarda şehir yok)
+    // Başkentin boyu ve yeri sürümle değişti: yarım kalan oyunlarda da şimdiki yerine otursun
+    if (o.baskentler?.length) o.baskentler = this.baskentleriKur(this.BOYLAR[o.boy].sutun, this.BOYLAR[o.boy].satir);
+    o.fetih ||= [0, 0, 0]; // Son hamlede: alınan şehir, geri alınan kendi başkenti, düşen rakip başkenti
+    o.baskentler ||= []; // Başkentlerin orta kareleri, oyuncu sırasıyla (0.19'dan önce başlamış oyunlarda yok)
     o.haber ||= null; // Son hamlenin haberi: [oyuncu, boş yerden alınan, düşmandan alınan, kaybedilen, kuşatma]
   },
 
@@ -214,13 +239,14 @@ const Woc = {
   },
 
   yeniOyun(boy, mod = this.o ? this.o.mod : "taktik") {
+    boy = this.BOYLAR[boy].yenisi || boy;
     const { sutun, satir } = this.BOYLAR[boy];
     const kareler = new Array(sutun * satir).fill(0);
     this.yerler(sutun, satir).forEach(([c0, r0], n) => {
       for (let r = r0; r < r0 + this.ULKE; r++) for (let c = c0; c < c0 + this.ULKE; c++) kareler[r * sutun + c] = n + 1;
     });
     const { seri, oyuncular } = this.o || {}; // Skor ve ülkeler yeni oyunda da kalır
-    this.o = { seri, oyuncular, boy, mod, eller: this.yeniEller(), kareler, asama: "zar", sira: 0, zarlar: [], sayfalar: [], silinen: [], kalan: 0, tur: 1, hamleSayisi: 0, no: yeniId() };
+    this.o = { seri, oyuncular, boy, mod, eller: this.yeniEller(), kareler, sehirler: this.sehirleriKur(boy, kareler), baskentler: this.baskentleriKur(sutun, satir), asama: "zar", sira: 0, zarlar: [], sayfalar: [], silinen: [], kalan: 0, tur: 1, hamleSayisi: 0, no: yeniId() };
     this.tamamla();
     this.gecmis = []; // Her çizgiden önceki harita (Geri al için)
     this.oyunNo = (this.oyunNo || 0) + 1;
@@ -236,6 +262,77 @@ const Woc = {
   // Ülkelerin sol üst köşeleri: 2 kişide çapraz köşeler
   yerler(sutun, satir) {
     return [[0, 0], [sutun - this.ULKE, satir - this.ULKE]];
+  },
+
+  // Şehirleri rastgele dağıtır. Her şehrin, harita 180 derece dönünce üstüne gelen bir eşi var:
+  // iki ülke de şehirlere aynı uzaklıkta başlar.
+  sehirleriKur(boy, kareler) {
+    const { sutun, satir, sehir, aralik } = this.BOYLAR[boy], son = sutun * satir - 1;
+    const uzaklik = (a, b) => Math.abs((a % sutun) - (b % sutun)) + Math.abs(Math.floor(a / sutun) - Math.floor(b / sutun));
+    const ulkeler = kareler.flatMap((k, i) => (k ? [i] : []));
+    const uygun = kareler.flatMap((_, i) => {
+      const c = i % sutun, r = Math.floor(i / sutun);
+      const kenarda = c < 2 || r < 2 || c > sutun - 3 || r > satir - 3;
+      return !kenarda && uzaklik(i, son - i) >= aralik && ulkeler.every((u) => uzaklik(i, u) >= 4) ? [i] : [];
+    });
+    let sehirler, adaylar;
+    do {
+      sehirler = [];
+      adaylar = uygun;
+      while (sehirler.length < sehir && adaylar.length) {
+        const i = adaylar[this.rastgele(adaylar.length) - 1];
+        sehirler.push(i, son - i);
+        adaylar = adaylar.filter((a) => uzaklik(a, i) >= aralik && uzaklik(a, son - i) >= aralik);
+      }
+    } while (sehirler.length < sehir); // Yer kalmadıysa baştan dağıt
+    return sehirler;
+  },
+
+  // Başkentler, başlangıç ülkelerinin tam ortasında
+  baskentleriKur(sutun, satir) {
+    const pay = (this.ULKE - this.BASKENT_KENARI) / 2 + Math.floor((this.BASKENT_KENARI - 1) / 2);
+    return this.yerler(sutun, satir).map(([c, r]) => (r + pay) * sutun + c + pay);
+  },
+
+  // Orta karesi verilen alanın kareleri. Kenar çiftse orta, ortadaki dört karenin sol üstteki olanıdır
+  alan(orta, kenar) {
+    const once = Math.floor((kenar - 1) / 2), sonra = kenar - 1 - once;
+    const { sutun, satir } = this.BOYLAR[this.o.boy], c0 = orta % sutun, r0 = Math.floor(orta / sutun), s = [];
+    for (let r = Math.max(0, r0 - once); r <= Math.min(satir - 1, r0 + sonra); r++)
+      for (let c = Math.max(0, c0 - once); c <= Math.min(sutun - 1, c0 + sonra); c++) s.push(r * sutun + c);
+    return s;
+  },
+
+  // Alanın yarısından fazlası kimde? Oyuncu numarası (1, 2) ya da 0: kimsede
+  alanSahibi(orta, kenar, harita) {
+    const alan = this.alan(orta, kenar);
+    return [1, 2].find((n) => alan.filter((i) => Number(harita[i]) === n).length * 2 > alan.length) || 0;
+  },
+
+  // Haritanın tur başındaki hali: bu tur alınanlar gelir ve cezayı değiştirmez
+  turBasi() {
+    return this.o.asama === "kitap" ? this.o.kareler : this.o.bas;
+  },
+
+  // Sırası gelenin başkenti tur başında elinde değil mi?
+  baskentDustuMu() {
+    const o = this.o, orta = o.baskentler[o.sira];
+    return orta !== undefined && this.alanSahibi(orta, this.BASKENT_KENARI, this.turBasi()) !== o.sira + 1;
+  },
+
+  // Sayfadan gelen kareye şehir gelirini ekler, başkent cezasını düşer
+  hakHesapla(temel) {
+    return Math.max(0, temel + this.sehirGeliri() - (this.baskentDustuMu() ? this.BASKENT_CEZASI : 0));
+  },
+
+  // Sırası gelenin tur başında elinde olan şehirler. Bu tur alınan şehir sonraki turda kazandırır.
+  sehirSayisi() {
+    const harita = this.turBasi();
+    return this.o.sehirler.filter((i) => this.alanSahibi(i, this.SEHIR_KENARI, harita) === this.o.sira + 1).length;
+  },
+
+  sehirGeliri() {
+    return this.sehirSayisi() * this.SEHIR_GELIRI;
   },
 
   yeniOyunSor(boy, mod = this.o.mod) {
@@ -257,6 +354,9 @@ const Woc = {
       (k.oyuncular === undefined ||
         (Array.isArray(k.oyuncular) && k.oyuncular.length === 2 &&
           k.oyuncular.every(kisiMi) && ulkesi(k.oyuncular[0]) !== ulkesi(k.oyuncular[1]))) &&
+      (k.sehirler === undefined || (sayilar(k.sehirler, 20) && k.sehirler.every((i) => i < b.sutun * b.satir))) &&
+      (k.baskentler === undefined || (sayilar(k.baskentler, 2) && k.baskentler.every((i) => i < b.sutun * b.satir))) &&
+      (k.fetih === undefined || (sayilar(k.fetih, 3) && k.fetih.length === 3)) &&
       (k.haber === undefined || k.haber === null || (sayilar(k.haber, 5) && k.haber.length === 5 && k.haber[0] < 2)) &&
       (k.seri === undefined || (!!k.seri && ["taktik", "sans"].every((m) => sayilar(k.seri[m], 3) && k.seri[m].length === 3))) &&
       (k.sayim === undefined || (sayilar(k.sayim, this.SAYIM_SINIRI) && k.sayim.length >= 2 && k.sayim.length % 2 === 0)) &&
@@ -421,8 +521,8 @@ const Woc = {
     o.eller[o.sira] = o.eller[o.sira].filter((s) => s !== n);
     if (!o.eller[o.sira].length) o.eller[o.sira] = this.yeniEller()[0]; // Dokuzu da bitti: yeni deste
     o.bas = o.kareler.join("");
+    o.kalan = this.hakHesapla(n * this.SAYFA_KATI);
     o.asama = "hamle";
-    o.kalan = n * this.SAYFA_KATI;
   },
 
   // Kitap ortaya gelip açılır (ilk sayfa) ya da açıkken ileri çevrilir (ikinci sayfa).
@@ -504,11 +604,11 @@ const Woc = {
     o.sayfalar.push(o.ikinci || this.rastgele(this.SAYFA));
     o.ikinci = null;
     o.bas = o.kareler.join(""); // Haritanın tur başındaki hali (sağ tıkla silmek için)
-    const fark = this.fark();
-    if (fark > 0) {
+    const fark = this.fark(), hak = this.hakHesapla(fark * 10);
+    if (fark >= 0 && hak) {
       o.asama = "hamle";
-      o.kalan = fark * 10;
-      Efekt.iyi();
+      o.kalan = hak;
+      if (fark) Efekt.iyi();
     } else if (fark < 0) {
       o.asama = "kayip";
       o.kalan = this.kayipMiktari();
@@ -560,7 +660,7 @@ const Woc = {
     if (this.mesgul || !this.izinli() || !this.kararAni()) return;
     o.bas = o.kareler.join("");
     o.ikinci = null;
-    o.kalan = (o.sayfalar[0] % 10) * this.DUR_KATI;
+    o.kalan = this.hakHesapla((o.sayfalar[0] % 10) * this.DUR_KATI);
     o.asama = o.kalan ? "hamle" : "bos";
     this.kitapAcik = false;
     this.kaydet();
@@ -629,6 +729,10 @@ const Woc = {
     const alinan = o.sonHamle.filter((i) => o.kareler[i] === o.sira + 1).length;
     const say = (kosul) => o.sonHamle.filter(kosul).length, rakip = String(2 - o.sira);
     o.haber = [o.sira, say((i) => o.kareler[i] === o.sira + 1 && o.bas[i] === "0"), say((i) => o.bas[i] === rakip), say((i) => !o.kareler[i]), kusatma];
+    // Bu hamleyle el değiştiren şehir ve başkentler
+    const alindi = (orta, kenar) => orta !== undefined && [o.kareler, o.bas].map((h) => this.alanSahibi(orta, kenar, h) === o.sira + 1).join() === "true,false";
+    const [kendi, onun] = [o.sira, 1 - o.sira].map((n) => Number(alindi(o.baskentler[n], this.BASKENT_KENARI)));
+    o.fetih = [o.sehirler.filter((i) => alindi(i, this.SEHIR_KENARI)).length, kendi, onun];
     const rekor = (ad, sayi) => sayi > (o.rekor[ad] ? o.rekor[ad][1] : 0) && (o.rekor[ad] = [o.sira, sayi, o.tur]);
     rekor("hamle", alinan);
     rekor("kusatma", kusatma);
@@ -990,7 +1094,7 @@ const Woc = {
     this.el.dur.classList.toggle("gizli", !karar);
     this.el.dur.disabled = this.mesgul;
     if (karar) {
-      const garanti = (o.sayfalar[0] % 10) * this.DUR_KATI;
+      const garanti = this.hakHesapla((o.sayfalar[0] % 10) * this.DUR_KATI);
       this.el.dur.textContent = garanti ? `Dur: ${garanti} kare` : "Dur: boş geç";
     }
     document.querySelectorAll(".woc-boy").forEach((d) => d.classList.toggle("secili", d.dataset.boy === o.boy));
@@ -1007,9 +1111,9 @@ const Woc = {
     const o = this.o;
     if (!["hamle", "kayip"].includes(o.asama)) return 0;
     if (o.ekTur) return this.SON_HAMLE;
-    if (this.taktikMi()) return o.sayfalar[0] * this.SAYFA_KATI;
     if (o.asama === "kayip") return this.kayipMiktari();
-    return o.sayfalar.length === 1 ? (o.sayfalar[0] % 10) * this.DUR_KATI : this.fark() * 10;
+    if (this.taktikMi()) return this.hakHesapla(o.sayfalar[0] * this.SAYFA_KATI);
+    return this.hakHesapla(o.sayfalar.length === 1 ? (o.sayfalar[0] % 10) * this.DUR_KATI : this.fark() * 10);
   },
 
   // Taktik modu: seçilecek sayfalar (düğmelerin yerinde)
@@ -1019,7 +1123,12 @@ const Woc = {
     this.el.el.classList.toggle("gizli", !secim);
     this.el.ana.classList.toggle("gizli", secim);
     if (secim) this.el.geri.classList.add("gizli");
-    [...this.el.el.children].forEach((d) => (d.disabled = this.mesgul || !o.eller[o.sira].includes(Number(d.dataset.sayfa))));
+    [...this.el.el.children].forEach((d) => {
+      const n = Number(d.dataset.sayfa), kare = this.hakHesapla(n * this.SAYFA_KATI);
+      d.disabled = this.mesgul || !o.eller[o.sira].includes(n);
+      d.lastElementChild.textContent = kare; // Şehir geliri ve başkent cezasıyla birlikte
+      d.setAttribute("aria-label", `${n}. sayfa, ${kare} kare`);
+    });
     document.querySelectorAll(".woc-mod").forEach((d) => d.classList.toggle("secili", d.dataset.mod === o.mod));
     document.querySelectorAll(".woc-kural").forEach((u) => u.classList.toggle("gizli", u.dataset.mod !== o.mod));
   },
@@ -1033,8 +1142,11 @@ const Woc = {
     const [kim, bos, dusman, kayip, kusatma] = o.haber;
     const ad = this.OYUNCULAR[kim].ad, rakip = this.OYUNCULAR[1 - kim];
     if (kayip) return `${ad} ${kayip} karesini kaybetti`;
-    if (dusman) return `${ad}, ${rakip.den} ${kusatma ? "kuşatmayla " : ""}${dusman} kare aldı`;
-    if (bos) return `${ad} ${bos} kare büyüdü`;
+    const [sehir, kendi, onun] = o.fetih;
+    if (onun) return `${ad}, ${rakip.den} başkenti ve ${dusman} kare aldı!`;
+    if (kendi) return `${ad} başkentini geri aldı`;
+    if (dusman) return `${ad}, ${rakip.den} ${kusatma ? "kuşatmayla " : ""}${dusman} kare aldı${sehir ? `, ${sehir} şehir ele geçirdi` : ""}`;
+    if (bos) return `${ad} ${bos} kare büyüdü${sehir ? `, ${sehir} şehir aldı` : ""}`;
     return `${ad} yerinde kaldı`;
   },
 
@@ -1077,15 +1189,15 @@ const Woc = {
     this.el.kisiler.append(...this.kisi.map((k) => k.satir), this.kisiNotu);
   },
 
+  // Ülkeler sadece zar aşamasında seçilir, oyun başlayınca kilitlenir
   kisiDegisirMi(n) {
-    return !this.mesgul && this.izinli() && this.benimMi(n);
+    return this.o.asama === "zar" && !this.mesgul && this.izinli() && this.benimMi(n);
   },
 
   ulkeDegistir(n, ulke) {
     const { oyuncular } = this.o;
     if (this.kisiDegisirMi(n) && ulke !== oyuncular[1 - n].ulke) {
       oyuncular[n].ulke = ulke;
-      Efekt.muhur();
       this.kaydet();
     }
     this.ciz();
@@ -1106,7 +1218,8 @@ const Woc = {
         d.disabled = !acik || d.dataset.ulke === oyuncular[1 - n].ulke;
       });
     });
-    this.kisiNotu.textContent = this.izinli() ? "Alttaki çizgi, ülkenin haritadaki rengi." : "Sıra sana gelince değiştirebilirsin.";
+    this.kisiNotu.textContent = this.o.asama !== "zar" ? "Oyun başladıktan sonra ülke değiştirilemez. Yeni oyunda yeniden seçebilirsiniz."
+      : this.izinli() ? "Alttaki çizgi, ülkenin haritadaki rengi." : "Zar atma sırası sana gelince seçebilirsin.";
   },
 
   /* ---------- Oyun sonu özeti ---------- */
@@ -1229,7 +1342,10 @@ const Woc = {
   },
 
   yazilar(ad) {
-    const o = this.o;
+    const o = this.o, sehir = this.sehirSayisi();
+    const dustu = this.baskentDustuMu();
+    // Hesap satırındaki şehir ve başkent payı
+    const ek = (sehir ? ` + şehir ${this.sehirGeliri()}` : "") + (dustu ? ` − başkent ${this.BASKENT_CEZASI}` : "");
     if (o.asama === "zar") {
       const esit = o.zarlar.length === 2;
       return {
@@ -1247,11 +1363,11 @@ const Woc = {
       return { durum: o.berabere ? "Berabere!" : `${ad} kazandı!`, hesap: `${o.tur} tur doldu: ${cok} kareye ${az}`, dugme: "Yeni oyun" };
     }
     if (this.taktikMi() && o.asama === "kitap") {
-      return { durum: `Sıra: ${ad}`, hesap: "Aşağıdan bir sayfa seç", dugme: "" };
+      return { durum: `Sıra: ${ad}`, hesap: dustu ? `Başkentin düştü: her tur −${this.BASKENT_CEZASI} kare` : sehir ? `Bir sayfa seç, ${sehir} şehrinden +${this.sehirGeliri()} kare` : "Aşağıdan bir sayfa seç", dugme: "" };
     }
     if (this.taktikMi() && o.asama === "hamle") {
       const { simdi, sonra } = this.kusatma();
-      let hesap = `${o.sayfalar[0]}. sayfa × ${this.SAYFA_KATI} = ${o.sayfalar[0] * this.SAYFA_KATI} kare`;
+      let hesap = `${o.sayfalar[0]}${dustu ? "" : ". sayfa"} × ${this.SAYFA_KATI}${ek} = ${this.turHakki()} kare`;
       if (o.ekTur) hesap = `Oyunun son hamlesi: ${this.SON_HAMLE} kare`;
       if (simdi.length) hesap = `Kuşatma: tur bitince +${simdi.length} kare`;
       if (sonra.length && !o.ekTur) hesap = `Kuşatma: şimdi +${simdi.length}, sonraya ${sonra.length} kare`;
@@ -1269,15 +1385,15 @@ const Woc = {
     const [a, b] = o.sayfalar.map((s) => s % 10);
     if (b === undefined) {
       // İlk sayfada durdu
-      const alinan = a * this.DUR_KATI;
+      const alinan = this.hakHesapla(a * this.DUR_KATI);
       return {
         durum: !alinan ? `${ad}: boş tur` : o.kalan ? `${ad}: ${o.kalan} hamle` : `${ad}: hamlen bitti`,
-        hesap: alinan ? `Durdun: ${a} × ${this.DUR_KATI} = ${alinan} kare al` : "Durdun, bir şey olmadı",
+        hesap: ek && a ? `${a} × ${this.DUR_KATI}${ek} = ${alinan} kare al` : alinan ? ek ? `0${ek} = ${alinan} kare al` : `Durdun: ${a} × ${this.DUR_KATI} = ${alinan} kare al` : "Durdun, bir şey olmadı",
         dugme: "Turu bitir",
       };
     }
     const islem = `${a} − ${b} = ${String(a - b).replace("-", "−")}`;
-    if (o.asama === "hamle") return { durum: o.kalan ? `${ad}: ${o.kalan} hamle` : `${ad}: hamlen bitti`, hesap: `${islem} → ${(a - b) * 10} kare al`, dugme: "Turu bitir" };
+    if (o.asama === "hamle") return { durum: o.kalan ? `${ad}: ${o.kalan} hamle` : `${ad}: hamlen bitti`, hesap: ek ? `${a} − ${b} → ${(a - b) * 10}${ek} = ${this.turHakki()}` : `${islem} → ${(a - b) * 10} kare al`, dugme: "Turu bitir" };
     if (o.asama === "kayip") return { durum: o.kalan ? `${ad}: ${o.kalan} kare sil` : `${ad}: silme tamam`, hesap: `${islem} → ${this.kayipMiktari()} kare kayıp${this.kayipMiktari() < (b - a) * 10 ? " (en çok yarısı)" : ""}`, dugme: "Turu bitir" };
     return { durum: `${ad}: boş tur`, hesap: `${islem} → bir şey olmadı`, dugme: "Turu bitir" };
   },
@@ -1296,7 +1412,8 @@ const Woc = {
     const o = this.o, { sutun, satir } = this.BOYLAR[o.boy], ben = n + 1;
     // Boyarken bayrak yer değiştirip durmasın: sadece tur başından beri onun olan kareler sayılır
     const boyaniyor = ["hamle", "kayip"].includes(o.asama);
-    const benim = (i) => o.kareler[i] === ben && (!boyaniyor || Number(o.bas[i]) === ben);
+    const sehirler = new Set([...o.sehirler.flatMap((i) => this.alan(i, this.SEHIR_KENARI)), ...o.baskentler.flatMap((i) => this.alan(i, this.BASKENT_KENARI))]); // Bayrak bunların üstünü kapatmasın
+    const benim = (i) => o.kareler[i] === ben && !sehirler.has(i) && (!boyaniyor || Number(o.bas[i]) === ben);
     const yukseklik = new Array(sutun + 1).fill(0); // Her sütunda yukarı doğru art arda kaç kare var
     let iyi = null;
     for (let r = 0; r < satir; r++) {
@@ -1335,6 +1452,55 @@ const Woc = {
     x.fillRect(sol - pay, ust - pay, en + 2 * pay, boy + 2 * pay);
     Bayrak.ciz(x, this.OYUNCULAR[n].ulke, sol, ust, en);
     x.restore();
+  },
+
+  // Başkentlerin çerçevesi. Düşse de rengi, kimin başkenti olduğunu belli eder
+  baskentleriCiz(X, Y, k) {
+    const x = this.cizim, { sutun } = this.BOYLAR[this.o.boy];
+    this.o.baskentler.forEach((orta, n) => {
+      const alan = this.alan(orta, this.BASKENT_KENARI), ilk = alan[0], son = alan[alan.length - 1];
+      const x0 = X(ilk % sutun), y0 = Y(Math.floor(ilk / sutun)), x1 = X((son % sutun) + 1), y1 = Y(Math.floor(son / sutun) + 1);
+      const { koyu, baskent } = this.OYUNCULAR[n];
+      x.lineJoin = "round";
+      [[koyu, 0.3], [baskent, 0.12]].forEach(([renk, kalin]) => {
+        x.strokeStyle = renk;
+        x.lineWidth = Math.max(1, k * kalin);
+        x.strokeRect(x0, y0, x1 - x0, y1 - y0);
+      });
+    });
+  },
+
+  // Şehirler: 3×3 açık renk alan, ortasında kale burcu.
+  // Burcun plakası, şehir kimdeyse onun renginde; kimsede değilse krem rengi
+  sehirleriCiz(X, Y, k) {
+    const x = this.cizim, { sutun } = this.BOYLAR[this.o.boy], b = k * 0.95; // b: plakanın yarıçapı
+    this.o.sehirler.forEach((i) => {
+      const c = i % sutun, r = Math.floor(i / sutun), kenar = this.SEHIR_KENARI, cap = (kenar - 1) / 2;
+      const x0 = X(c - cap), y0 = Y(r - cap), en = X(c + cap + 1) - x0, boy = Y(r + cap + 1) - y0;
+      x.fillStyle = "rgba(255, 240, 196, 0.38)";
+      x.fillRect(x0, y0, en, boy);
+      x.lineJoin = "round";
+      x.strokeStyle = "#14181a";
+      x.lineWidth = Math.max(1.5, k * 0.16);
+      x.strokeRect(x0, y0, en, boy);
+
+      const sahip = this.OYUNCULAR[this.alanSahibi(i, kenar, this.o.kareler) - 1];
+      const ox = x0 + en / 2, oy = y0 + boy / 2;
+      const krem = "#f0dfae", zemin = sahip ? sahip.renk : krem;
+      [["#14181a", 1], [krem, 0.88], [zemin, 0.74]].forEach(([renk, oran]) => {
+        x.fillStyle = renk;
+        x.beginPath();
+        x.arc(ox, oy, b * oran, 0, 7);
+        x.fill();
+      });
+      // Burç: üç diş, gövde ve kapı
+      const kutu = (sol, ust, w, h) => x.fillRect(ox + sol * b, oy + ust * b, w * b, h * b);
+      x.fillStyle = sahip ? "#fff3cf" : "#2a2116";
+      [-0.42, -0.12, 0.18].forEach((sol) => kutu(sol, -0.46, 0.24, 0.28));
+      kutu(-0.42, -0.22, 0.84, 0.66);
+      x.fillStyle = zemin;
+      kutu(-0.12, 0.08, 0.24, 0.36);
+    });
   },
 
   // Savaş haritası: kareli parşömen, düz renkli ülkeler ve bayrakları
@@ -1383,12 +1549,21 @@ const Woc = {
       });
       x.fillStyle = oyuncu.renk;
       x.fill(alan);
+      // Başkentin elde olan kareleri ülkenin alt renginde
+      const baskent = this.o.baskentler[n];
+      x.fillStyle = oyuncu.baskent;
+      if (baskent !== undefined) this.alan(baskent, this.BASKENT_KENARI).forEach((i) => {
+        const c = i % sutun, r = Math.floor(i / sutun);
+        if (kareler[i] === n + 1) x.fillRect(X(c), Y(r), X(c + 1) - X(c), Y(r + 1) - Y(r));
+      });
       x.strokeStyle = oyuncu.koyu;
       x.lineWidth = Math.max(1.5, k * 0.14);
       x.lineCap = "round";
       x.stroke(sinir);
     });
 
+    this.baskentleriCiz(X, Y, k);
+    this.sehirleriCiz(X, Y, k);
     this.OYUNCULAR.forEach((_, n) => this.bayrakCiz(n, X, Y, k));
 
     // Kuşatılan bölge: tur bitince alınacak kareler, ortalarında birer noktayla gösterilir

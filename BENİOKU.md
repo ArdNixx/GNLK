@@ -102,11 +102,19 @@ Kareli defterde oynanan ülke savaşı. Şimdilik aynı cihazda 2 kişilik; 4 ve
   Bir turda en fazla karelerin yarısı kaybedilir, yani kimse sadece kötü sayı yüzünden elenmez.
 - Bütün sayfa çiftlerinin 3'te 1'i eksi sonuç verir (`woc/js/oyun.js` içindeki `KAYIP_ORANI`). İlk rakam küçükse eksi ihtimali artar.
 - Sadece kendi karelerine kenardan komşu kareler alınabilir. Boş kare de düşman karesi de 1 hamledir.
+- **Şehirler:** Haritada 3 × 3 karelik 4 şehir var. En az 5 karesini alan sahibi olur, ortadaki kale onun rengine döner. Turun başında elde olan her şehir, o tur 2 kare fazla verir (`SEHIR_GELIRI`).
+  Yerleri her oyunda rastgeledir ama simetriktir, iki ülke de aynı uzaklıkta başlar.
+  Şanslı modda eksi gelen turda, Taktik modunda da oyunun son hamlesinde şehir geliri yoktur.
+  Sayılar bilgisayara oynatılarak seçildi: 6 şehir ve 3 karede şehirlere geç kalan çoğu oyunda siliniyordu.
+- **Başkent:** Başlangıç ülkesinin tam ortasındaki 4 × 4 alandır. En az 9 karesi sahibinde değilse düşer, o zaman her tur 2 kare eksik alınır
+  (`BASKENT_CEZASI`), geri alınca ceza biter. Kayıp turunda ve oyunun son hamlesinde ceza yoktur.
+  Kenarı (`BASKENT_KENARI`) çift sayı olmalı, yoksa 10 karelik ülkenin ortasına tam oturmaz.
+  Rengi `woc/js/ulkeler.js` içindeki `baskent` değeridir, ülke renginin açık ya da koyu tonu.
 - Bölünen ülkenin kopan parçası kaybedilmez. Hiç karesi kalmayan elenir.
 - Sol tık (telefonda dokunma) kare alır. Sağ tık, o tur koyulan kareyi siler ve hamleyi geri verir.
   Silinince ülkeye bağlantısı kalmayan yeni kareler de geri alınır. Kare kaybında sağ tık, silinen kareyi geri koyar.
 - O tur silinen karelerin soluk izi, tur bitene kadar haritada kalır.
-- İki harita var: küçük (21 × 30) ve tam defter (42 × 60).
+- İki harita var: küçük (21 × 30) ve tam defter (35 × 51). Eski 42 × 60 boyunda yarım kalan oyunlar o boyda biter.
 - Yarım kalan oyun kendiliğinden saklanır.
 - Zar kâğıdın ortasında, kitap kenarında durur; ikisi de dokununca çalışır. Animasyon süreleri `woc/js/oyun.js` içindedir.
   Değiştirirsen `woc/css/woc.css` içindeki karşılıklarını da değiştir.
@@ -120,6 +128,7 @@ Kareli defterde oynanan ülke savaşı. Şimdilik aynı cihazda 2 kişilik; 4 ve
 - Galibiyet skoru iki mod için ayrı tutulur, oyunla birlikte saklanır.
 - Zar atmadan önce **Ülkeni seç** düğmesiyle 12 ülkeden biri seçilir.
   Ülkeler sadece ad, bayrak ve renk olarak farklıdır, güçleri eşittir. İki oyuncu aynı ülkeyi seçemez.
+  Zarlar atılıp başlayan belli olunca ülkeler kilitlenir, yeni oyunda yeniden seçilir.
 - Her ülkenin bayrağına göre ayrı bir rengi var. Bayrakları aynı renkte olanlar o rengin farklı tonlarını alır.
   Hiçbir çift karışmasın diye ölçülerek seçildi, renk körlüğü için de.
 - Görünüm bir savaş karargâhı masası gibidir: haki çelik paneller, pirinç ayrıntılar, parşömen harita.
@@ -143,7 +152,7 @@ GNLK'den ayrı, linkle oynanan sürüm. Yerelde: http://localhost:8765/woc/index
 - Oyunun kodu ve görünümü GNLK ile ortaktır (`woc/js/oyun.js`, `woc/js/ulkeler.js`, `woc/js/efektler.js`, `woc/css/woc.css`, `woc/img/`), bir kere değiştirmek yeter.
   Sayfadaki düğmeler ayrıdır: yeni bir düğme eklersen hem `index.html`'e hem `woc/index.html`'e koy.
 - İnternete sadece `woc/` klasörünü koymak yeter, GNLK'yi yüklemek gerekmez.
-- Herkes sadece kendi ülkesini, sıra kendisindeyken (ya da oyun bitince) değiştirebilir.
+- Herkes sadece kendi ülkesini, oyunun başında zar atma sırası kendisindeyken seçebilir.
 
 ## Güvenlik önlemleri
 
@@ -157,7 +166,7 @@ GNLK'den ayrı, linkle oynanan sürüm. Yerelde: http://localhost:8765/woc/index
 ## Değişiklik yaparken
 
 - Bir dosyayı değiştirince tarayıcıda sayfayı yenile (F5). Görünmezse **Ctrl+F5**.
-- Uygulama dosyalarını her değiştirdiğinde `sw.js` içindeki `ONBELLEK` sayısını (şu an `gunlugum-v24`) ve
+- Uygulama dosyalarını her değiştirdiğinde `sw.js` içindeki `ONBELLEK` sayısını (şu an `gunlugum-v30`) ve
   `js/app.js` içindeki `SURUM` değerini artır, yoksa telefonda eski sürüm kalabilir.
 - Yeni bir `js` dosyası eklersen `sw.js` içindeki `DOSYALAR` listesine de yaz, yoksa internetsiz çalışmayabilir.
 - Gerçek verilerine dokunmadan denemek için sunucuyu başka portta aç:
@@ -185,6 +194,12 @@ GNLK'den ayrı, linkle oynanan sürüm. Yerelde: http://localhost:8765/woc/index
 
 | Sürüm | Tarih | Değişiklik |
 |---|---|---|
+| 0.22.0 | 29 Aralık 2026 | War of Countries: başkent 4 × 4 oldu ve ülkenin tam ortasında |
+| 0.21.0 | 29 Aralık 2026 | War of Countries: şehirler 3 × 3, başkentler 5 × 5 alan oldu, her ülkenin başkent rengi var |
+| 0.20.0 | 29 Aralık 2026 | War of Countries: tam defter haritası 35 × 51 oldu |
+| 0.19.0 | 29 Aralık 2026 | War of Countries: her ülkenin başkenti var, düşerse her tur 2 kare eksik |
+| 0.18.0 | 29 Aralık 2026 | War of Countries: haritada her tur kare kazandıran 4 şehir |
+| 0.17.0 | 29 Aralık 2026 | War of Countries: oyun başlayınca ülke değişmez, ülke seçerken sadece tıklama sesi |
 | 0.16.0 | 29 Aralık 2026 | War of Countries: 12 ülkeye bayrağına göre ayrı renk, sadeleşen üst panel, oyuncu adı yerine ülke adı |
 | 0.15.0 | 29 Aralık 2026 | War of Countries: savaş karargâhı görünümü, düz renkli harita, yeni üst panel, yeni kitap ve sesler |
 | 0.14.0 | 29 Aralık 2026 | War of Countries: ülke seçimi, haritada bayrak ve ülke adı, savaş haberleri |

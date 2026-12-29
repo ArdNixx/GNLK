@@ -8,6 +8,7 @@
      (ör. Türkiye, Çin, Japonya, İngiltere) o rengin ayrı tonlarını alır.
      Renkler ölçülerek seçildi: hiçbir çift karışmaz, renk körlüğünde de. Eklediğin
      ülkenin rengi listedekilerden ve kâğıttan (#d9cdb0) belirgin farklı olsun.
+   - baskent: başkent alanının rengi. Ülke renginin açık ya da koyu tonu, yine ölçülerek seçildi
    - ciz(b): bayrağı 3 × 2 birimlik alana çizer
    ============================================================ */
 
@@ -46,7 +47,7 @@ const Sekil = {
 
 const ULKELER = {
   turkiye: {
-    ad: "Türkiye", den: "Türkiye'den", renk: "#a62924",
+    ad: "Türkiye", den: "Türkiye'den", renk: "#a62924", baskent: "#c8626c",
     ciz(x) {
       Sekil.yatay(x, "#e30a17");
       Sekil.daire(x, "#ffffff", 1, 1, 0.5);
@@ -55,23 +56,23 @@ const ULKELER = {
     },
   },
   almanya: {
-    ad: "Almanya", den: "Almanya'dan", renk: "#201f1e",
+    ad: "Almanya", den: "Almanya'dan", renk: "#201f1e", baskent: "#4a4846",
     ciz: (x) => Sekil.yatay(x, "#1a1a1a", "#dd0000", "#ffce00"),
   },
   fransa: {
-    ad: "Fransa", den: "Fransa'dan", renk: "#306bab",
+    ad: "Fransa", den: "Fransa'dan", renk: "#306bab", baskent: "#4d8fd9",
     ciz: (x) => Sekil.dikey(x, "#0055a4", "#ffffff", "#ef4135"),
   },
   italya: {
-    ad: "İtalya", den: "İtalya'dan", renk: "#256344",
+    ad: "İtalya", den: "İtalya'dan", renk: "#256344", baskent: "#468671",
     ciz: (x) => Sekil.dikey(x, "#009246", "#ffffff", "#ce2b37"),
   },
   ispanya: {
-    ad: "İspanya", den: "İspanya'dan", renk: "#d5b533",
+    ad: "İspanya", den: "İspanya'dan", renk: "#d5b533", baskent: "#9c8421",
     ciz: (x) => Sekil.yatay(x, "#aa151b", "#f1bf00", "#f1bf00", "#aa151b"),
   },
   ingiltere: {
-    ad: "İngiltere", den: "İngiltere'den", renk: "#6b1f37",
+    ad: "İngiltere", den: "İngiltere'den", renk: "#6b1f37", baskent: "#965170",
     ciz(x) {
       Sekil.yatay(x, "#ffffff");
       Sekil.kutu(x, "#ce1124", 0, 0.8, 3, 0.4);
@@ -79,7 +80,7 @@ const ULKELER = {
     },
   },
   abd: {
-    ad: "ABD", den: "ABD'den", renk: "#1c3672",
+    ad: "ABD", den: "ABD'den", renk: "#1c3672", baskent: "#4a529c",
     ciz(x) {
       Sekil.yatay(x, ...Array.from({ length: 13 }, (_, i) => (i % 2 ? "#ffffff" : "#b22234")));
       Sekil.kutu(x, "#3c3b6e", 0, 0, 1.2, 14 / 13);
@@ -90,7 +91,7 @@ const ULKELER = {
     },
   },
   brezilya: {
-    ad: "Brezilya", den: "Brezilya'dan", renk: "#71a970",
+    ad: "Brezilya", den: "Brezilya'dan", renk: "#71a970", baskent: "#5c8239",
     ciz(x) {
       Sekil.yatay(x, "#009739");
       x.fillStyle = "#fedd00";
@@ -107,21 +108,21 @@ const ULKELER = {
     },
   },
   arjantin: {
-    ad: "Arjantin", den: "Arjantin'den", renk: "#83b0d6",
+    ad: "Arjantin", den: "Arjantin'den", renk: "#83b0d6", baskent: "#618ca4",
     ciz(x) {
       Sekil.yatay(x, "#74acdf", "#ffffff", "#74acdf");
       Sekil.daire(x, "#f6b40e", 1.5, 1, 0.2);
     },
   },
   japonya: {
-    ad: "Japonya", den: "Japonya'dan", renk: "#e78fa1",
+    ad: "Japonya", den: "Japonya'dan", renk: "#e78fa1", baskent: "#a5667f",
     ciz(x) {
       Sekil.yatay(x, "#ffffff");
       Sekil.daire(x, "#bc002d", 1.5, 1, 0.6);
     },
   },
   cin: {
-    ad: "Çin", den: "Çin'den", renk: "#d84f1f",
+    ad: "Çin", den: "Çin'den", renk: "#d84f1f", baskent: "#fb7d56",
     ciz(x) {
       Sekil.yatay(x, "#ee1c25");
       Sekil.yildiz(x, "#ffff00", 0.5, 0.5, 0.3);
@@ -132,7 +133,7 @@ const ULKELER = {
     },
   },
   hindistan: {
-    ad: "Hindistan", den: "Hindistan'dan", renk: "#d6872d",
+    ad: "Hindistan", den: "Hindistan'dan", renk: "#d6872d", baskent: "#96680f",
     ciz(x) {
       Sekil.yatay(x, "#ff9933", "#ffffff", "#138808");
       x.strokeStyle = "#000080";
