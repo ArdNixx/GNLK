@@ -170,3 +170,101 @@ main { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
 .nokta { width: 9px; height: 9px; border-radius: 50%; background: #eab308; }
 .nokta.var { background: #16a34a; }
 .nokta.yok { background: #dc2626; }
+
+/* ---------- Telefonda oyun ekranı: uygulama gibi ----------
+   js/online.js oyun açılınca <html>'e "uygulama", menü açılınca "menu-acik" sınıfını verir.
+   Sayfa kaymaz, büyümez, aşağı çekince yenilenmez; harita kalan yerin hepsini kaplar. */
+.buton { touch-action: manipulation; } /* Çift dokununca sayfa büyümesin */
+/* Giriş ve bekleme ekranında da sayfa sadece kayar: büyümüş sayfayla oyuna girilirse geri küçültülemezdi */
+html.woc-tema { touch-action: pan-y; }
+/* iPhone, yazısı 16 pikselden küçük kutuya dokununca sayfayı büyütür */
+.iphone .oda-link { font-size: 16px !important; }
+#menu-ac, #menu-kapat, html:not(.uygulama) #tam-ekran { display: none; }
+
+.uygulama, .uygulama body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+.uygulama body {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.uygulama .ust-bar {
+  gap: 6px;
+  min-height: calc(46px + env(safe-area-inset-top));
+  padding: calc(4px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) 4px calc(8px + env(safe-area-inset-left));
+  border-bottom: 0;
+}
+.uygulama .ust-bar h1 { font-size: 1.05rem; }
+.uygulama .ust-bar .buton { min-height: 38px; margin: 0; }
+.uygulama #menu-ac { display: inline-flex; }
+.uygulama main {
+  flex: 1;
+  width: 100%;
+  max-width: none;
+  min-height: 0;
+  padding: 0 calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));
+}
+.uygulama #oyun { height: 100%; }
+/* Odadaysa oyunun adı yerine bağlantı bilgisi durur */
+.uygulama.odada .ust-bar h1 { display: none; }
+.uygulama .baglanti {
+  position: fixed;
+  z-index: 6;
+  top: env(safe-area-inset-top);
+  left: calc(10px + env(safe-area-inset-left));
+  right: calc(140px + env(safe-area-inset-right));
+  flex-wrap: wrap;
+  align-content: center;
+  gap: 0 6px;
+  height: 46px;
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.78rem;
+  line-height: 1.25;
+}
+.uygulama #woc-govde { display: flex; flex-direction: column; height: 100%; }
+.uygulama .woc-panel { min-height: 50px; margin-top: 5px; padding: 3px 10px; border-radius: 4px; }
+.uygulama .woc-sayfa:not(.zar) { width: 32px; height: 42px; }
+.uygulama .woc-cubuk { flex: none; margin-top: 4px; }
+.uygulama .woc-tahta-kutu { flex: 1; min-height: 0; margin-top: 6px; touch-action: none; }
+.uygulama .woc-sahne { top: 8px; }
+/* Yakınlaştırma düğmeleri başparmağın yanında: haritanın altında */
+.uygulama .woc-serit { order: 1; margin: 6px 0 0; }
+.uygulama .woc-haber { border-top: 1px solid #0d1011; border-radius: 4px; }
+.uygulama .woc-alt { order: 2; margin: 6px 0 0; }
+.uygulama .woc-alt .buton { min-height: 48px; }
+
+/* Menü: ekranın tamamını kaplar, kendi içinde kayar */
+.uygulama .menu {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  padding: calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+  background: var(--arka);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.18s, transform 0.18s, visibility 0s 0.18s;
+}
+.uygulama.menu-acik .menu { visibility: visible; opacity: 1; transform: none; transition-delay: 0s; }
+.uygulama #menu-kapat { position: sticky; top: 0; z-index: 1; display: flex; width: 100%; min-height: 48px; }
+.uygulama .menu > #cik, .uygulama .menu > .oda-sil { display: flex; width: 100%; min-height: 44px; margin: 12px 0 0; }
+.uygulama .menu .ses-kontrol { margin: 16px 0; }
+.uygulama .menu .ses-kontrol input { flex: 1; min-height: 36px; }
+
+/* Yan çevrilmiş telefon: bilgiler solda, harita sağda */
+@media (orientation: landscape) and (max-height: 520px) {
+  .uygulama #woc-govde { display: grid; grid-template-columns: minmax(270px, 38%) 1fr; grid-template-rows: auto auto auto auto 1fr; column-gap: 10px; }
+  .uygulama #woc-govde > * { grid-column: 1; }
+  .uygulama #woc-govde > .woc-tahta-kutu { grid-column: 2; grid-row: 1 / -1; margin-top: 0; }
+  .uygulama .woc-alt { align-self: end; flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) { .uygulama .menu { transition: none; } }

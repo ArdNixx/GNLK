@@ -124,7 +124,10 @@ Kareli defterde oynanan ülke savaşı. Şimdilik aynı cihazda 2 kişilik; 4 ve
 **Ekran:**
 
 - Sıran gelince rakibinin son hamlesi sarı çerçeveyle görünür, sayfanı açınca kaybolur.
-- Harita iki parmakla ya da büyüteç düğmesiyle yakınlaşır (bilgisayarda Ctrl + tekerlek). Sıra değişince tamamı görünür.
+- Harita iki parmakla ya da − ve + düğmeleriyle yakınlaşır (bilgisayarda Ctrl + tekerlek). Büyüteç kendi ülkene yaklaşır.
+- Yakındayken tek parmak, boyanacak kare yoksa (sıra rakipte, hamle bitti ya da uzak bir yere basıldı) haritayı kaydırır.
+- Sıra değişince haritanın tamamı görünür. Sayfanı açınca geçen hamlede baktığın yere ve yakınlığa döner.
+- İlk dokunuş 70 ms bekler (`IKINCI_PARMAK`): bu arada ikinci parmak gelirse kare boyanmaz, harita yakınlaşır.
 - **Silgi** düğmesi, sağ tıkın telefondaki karşılığıdır.
 - Oyun bitince tur tur kare sayısı grafiği, en çok kare alınan tur ve en büyük kuşatma görünür.
 - **Teslim ol** düğmesi oyun sürerken haritanın altında durur, sadece sırası gelen basabilir. Galibiyet rakibe yazılır.
@@ -160,6 +163,10 @@ GNLK'den ayrı, linkle oynanan sürüm. Yerelde: http://localhost:8765/woc/index
 - **Oyunu sil** düğmesini iki oyuncu da istediği an kullanabilir. Oyun ve skor iki taraftan da silinir; öbür oyuncu o an yoksa sayfayı açınca silinir.
 - 7 gün dokunulmayan odalar, online ana sayfa açılınca kendiliğinden silinir (`woc/js/online.js` içindeki `SAKLAMA`).
   Arkadaş bu arada hamle yaptıysa oda silinmez. Aktarıcılara ulaşılamazsa bir dahaki açılışta denenir.
+- **Telefonda uygulama gibi çalışır:** oyun açıkken sayfa kaymaz ve büyümez, harita ekranı doldurur, ayarlar ve kurallar **Menü** düğmesindedir.
+  Android'de tam ekran düğmesi de var. Görünümü `woc/css/style.css` içindeki `html.uygulama` kurallarıdır.
+- iPhone'a ve Android'e özel kısımlar `woc/js/online.js` içindeki `iphoneKur` ve `androidKur`'dadır, gerisi ortaktır.
+- `woc/manifest.json` sayesinde Android'de Chrome izin verince giriş ekranında **Uygulama olarak yükle** düğmesi çıkar.
 - Herkes sadece kendi ülkesini, oyunun başında zar atma sırası kendisindeyken seçebilir.
 
 ## Güvenlik önlemleri
@@ -174,7 +181,7 @@ GNLK'den ayrı, linkle oynanan sürüm. Yerelde: http://localhost:8765/woc/index
 ## Değişiklik yaparken
 
 - Bir dosyayı değiştirince tarayıcıda sayfayı yenile (F5). Görünmezse **Ctrl+F5**.
-- Uygulama dosyalarını her değiştirdiğinde `sw.js` içindeki `ONBELLEK` sayısını (şu an `gunlugum-v33`) ve
+- Uygulama dosyalarını her değiştirdiğinde `sw.js` içindeki `ONBELLEK` sayısını (şu an `gunlugum-v35`) ve
   `js/app.js` içindeki `SURUM` değerini artır, yoksa telefonda eski sürüm kalabilir.
 - Yeni bir `js` dosyası eklersen `sw.js` içindeki `DOSYALAR` listesine de yaz, yoksa internetsiz çalışmayabilir.
 - Gerçek verilerine dokunmadan denemek için sunucuyu başka portta aç:
@@ -202,6 +209,7 @@ GNLK'den ayrı, linkle oynanan sürüm. Yerelde: http://localhost:8765/woc/index
 
 | Sürüm | Tarih | Değişiklik |
 |---|---|---|
+| 0.27.0 | 29 Aralık 2026 | War of Countries: telefonda uygulama gibi tam ekran oyun, menü, kolay yakınlaştırma (− ve +, tek parmakla kaydırma), Android'e yükleme |
 | 0.26.0 | 29 Aralık 2026 | War of Countries: İspanya, Brezilya, Arjantin ve Hindistan bayraklarının eksik detayları eklendi |
 | 0.25.0 | 29 Aralık 2026 | War of Countries: sırası gelen teslim olabilir; online oyun silinebilir, 7 gün dokunulmayan odalar kendiliğinden silinir |
 | 0.24.0 | 29 Aralık 2026 | War of Countries: Taktikte her sayfa 5 kare fazla, şehir küçük haritada +5, tam defterde +10, sağlam başkent +2; şehir için 9 karenin hepsi gerekiyor |

@@ -106,6 +106,8 @@ const Woc = {
 
   SAYIM_SINIRI: 2000, // Özet grafiği için en fazla kaç sayı saklansın (Şanslı modda oyun çok uzayabilir)
   EN_YAKIN: 4, // Harita en fazla kaç kat yakınlaşsın
+  ADIM: 1.6, // + ve − düğmeleri bir basışta kaç kat yakınlaştırsın
+  IKINCI_PARMAK: 70, // İlk dokunuş kaç ms beklesin: bu arada ikinci parmak gelirse boyama yok, yakınlaştırma var
 
   baslat() {
     const al = (ad) => document.getElementById("woc-" + ad);
@@ -115,7 +117,7 @@ const Woc = {
       zar: al("zar"), kup: al("kup"), cilt: al("cilt"),
       ana: al("ana"), geri: al("geri"), dur: al("dur"), sayfalar: [al("sayfa-1"), al("sayfa-2")],
       skorlar: [al("skor-1"), al("skor-2")], cubuk: al("cubuk-1"),
-      adlar: [al("ad-1"), al("ad-2")], yakin: al("yakin"), silgi: al("silgi"), ozet: al("ozet"),
+      adlar: [al("ad-1"), al("ad-2")], yakin: al("yakin"), yaklas: al("yaklas"), uzaklas: al("uzaklas"), silgi: al("silgi"), ozet: al("ozet"),
       seri: al("seri"), sifirla: al("seri-sifirla"), kisiler: al("kisiler"), haber: al("haber"),
       tur: al("tur"), hak: al("hak"), teslim: al("teslim"),
     };
@@ -132,6 +134,8 @@ const Woc = {
       this.ciz();
     });
     this.el.yakin.addEventListener("click", () => this.yakinDugme());
+    this.el.yaklas.addEventListener("click", () => this.adimla(this.ADIM));
+    this.el.uzaklas.addEventListener("click", () => this.adimla(1 / this.ADIM));
     this.el.teslim.addEventListener("click", () => this.teslimOl());
     this.el.sifirla.addEventListener("click", () => this.seriSifirla());
     this.kisileriKur();
@@ -154,11 +158,11 @@ const Woc = {
 
     // Parmak / sol tık: basılı tutup sürükleyerek kare boyanır
     // Sağ tık: bu tur yapılanı kare kare geri alır (sürükleyerek de olur)
-    const t = this.el.tahta;
-    // İki parmak: haritayı yakınlaştırır ve kaydırır
-    t.addEventListener("pointerdown", (e) => this.parmakBasti(e));
-    t.addEventListener("pointermove", (e) => this.parmakOynadi(e));
-    ["pointerup", "pointercancel"].forEach((ad) => t.addEventListener(ad, (e) => this.parmakKalkti(e)));
+    const t = this.el.tahta, kutu = this.el.kutu;
+    // İki parmak: haritayı yakınlaştırır ve kaydırır. Parmağın biri haritanın dışına, çerçeveye de basabilir
+    kutu.addEventListener("pointerdown", (e) => this.parmakBasti(e));
+    kutu.addEventListener("pointermove", (e) => this.parmakOynadi(e));
+    ["pointerup", "pointercancel"].forEach((ad) => kutu.addEventListener(ad, (e) => this.parmakKalkti(e)));
     t.addEventListener("wheel", (e) => this.tekerlek(e), { passive: false });
 
     t.addEventListener("contextmenu", (e) => e.preventDefault()); // Sağ tık menüsü çıkmasın
@@ -181,6 +185,12 @@ const Woc = {
   benimMi() {
     return true;
   },
+
+  // Ülke seçimi ekranda görünsün (telefonda menünün içinde, js/online.js açar)
+  menuAc() {},
+
+  // Oyun özeti göründü ya da kayboldu
+  ozetDegisti() {},
 
   // Aynı cihazda iki kişi: oyunu bu cihazda "anahtar" adıyla saklar, yarım kalanı açar
   yerelAc(anahtar) {
@@ -909,8 +919,8 @@ const Woc = {
   // Dokunulan yerin sütunu ve satırı
   yerBul(e) {
     const { sutun, satir } = this.BOYLAR[this.o.boy];
-    const { x, y } = this.oranBul(e), g = this.gorus;
-    return { c: Math.floor((g.x + x / g.z) * sutun), r: Math.floor((g.y + y / g.z) * satir) };
+    const { x, y } = this.oranBul(e), g = this.gorus, d = this.gorunen();
+    return { c: Math.floor((g.x + x * d.x) * sutun), r: Math.floor((g.y + y * d.y) * satir) };
   },
 
   // Dokunulan yerin tahtadaki oranı: sol üst köşe 0, sağ alt köşe 1
@@ -920,29 +930,71 @@ const Woc = {
   },
 
   /* ---------- Yakınlaştırma ----------
-     gorus: z kaç kat yakın, x ve y görünen yerin sol üst köşesi (haritaya oranla) */
+     gorus: z kaç kat yakın, x ve y görünen yerin sol üst köşesi (haritaya oranla)
+     pay: tahta, haritanın 1 kat halinden kaç kat geniş ve uzun (boyutla). Tahta haritayla aynı boydaysa 1 */
   gorus: { z: 1, x: 0, y: 0 },
+  pay: { x: 1, y: 1 },
   parmaklar: new Map(), // Tahtaya dokunan parmaklar
 
+  // Tahtada haritanın ne kadarı görünüyor (haritaya oranla, 1'den büyükse kenarda boşluk var)
+  gorunen(z = this.gorus.z) {
+    return { x: this.pay.x / z, y: this.pay.y / z };
+  },
+
+  zSinirla(z) {
+    return Math.min(this.EN_YAKIN, Math.max(1, z));
+  },
+
+  gorusSinirla(z, x, y) {
+    z = this.zSinirla(z);
+    const d = this.gorunen(z);
+    // Harita tahtadan küçükse ortada durur, büyükse kenarından dışarı çıkılmaz
+    const sinirla = (n, g) => (g >= 1 ? (1 - g) / 2 : Math.min(1 - g, Math.max(0, n)));
+    return { z, x: sinirla(x, d.x), y: sinirla(y, d.y) };
+  },
+
   gorusAyarla(z, x, y) {
-    z = Math.min(this.EN_YAKIN, Math.max(1, z));
-    const sinirla = (n) => Math.min(1 - 1 / z, Math.max(0, n));
-    this.gorus = { z, x: sinirla(x), y: sinirla(y) };
+    this.gorus = this.gorusSinirla(z, x, y);
     this.yakinCiz();
-    this.tahtaCiz();
+    this.cizimIste();
+  },
+
+  // Tahtadaki "yer" noktasının altındaki kare yerinde kalacak şekilde yakınlaşır
+  yakinlas(z, yer) {
+    z = this.zSinirla(z);
+    const g = this.gorus, once = this.gorunen(), sonra = this.gorunen(z);
+    this.gorusAyarla(z, g.x + yer.x * (once.x - sonra.x), g.y + yer.y * (once.y - sonra.y));
+  },
+
+  // Parmak ekrandan hızlı haber verir (saniyede 240 kez olabilir): ekran başına bir çizim yeter
+  cizimIste() {
+    if (this.cizimBekliyor) return;
+    this.cizimBekliyor = true;
+    requestAnimationFrame(() => {
+      this.cizimBekliyor = false;
+      this.tahtaCiz();
+    });
   },
 
   yakinCiz() {
-    const yakin = this.gorus.z > 1, yazi = yakin ? "Haritanın tamamını göster" : "Haritayı yakınlaştır";
+    const { z } = this.gorus, yakin = z > 1, yazi = yakin ? "Haritanın tamamını göster" : "Ülkeme yaklaş";
     this.el.yakin.classList.toggle("secili", yakin);
     this.el.yakin.title = yazi;
     this.el.yakin.setAttribute("aria-label", yazi);
+    this.el.uzaklas.disabled = !yakin;
+    this.el.yaklas.disabled = z >= this.EN_YAKIN;
+  },
+
+  // + ve −: görünen yerin ortasına göre
+  adimla(kat) {
+    const z = this.gorus.z * kat;
+    this.yakinlas(z < 1.1 ? 1 : z, { x: 0.5, y: 0.5 });
   },
 
   // Düğme: sırası gelenin ülkesine yaklaşır, yakınken haritanın tamamına döner
   yakinDugme() {
     if (this.gorus.z > 1) return this.gorusAyarla(1, 0, 0);
-    const { sutun, satir } = this.BOYLAR[this.o.boy], z = 2.5;
+    const { sutun, satir } = this.BOYLAR[this.o.boy], z = 2.5, d = this.gorunen(z);
     let c = 0, r = 0, adet = 0;
     this.o.kareler.forEach((k, i) => {
       if (k !== this.o.sira + 1) return;
@@ -950,56 +1002,77 @@ const Woc = {
       r += Math.floor(i / sutun) + 0.5;
       adet++;
     });
-    this.gorusAyarla(z, c / adet / sutun - 0.5 / z, r / adet / satir - 0.5 / z);
+    this.gorusAyarla(z, c / adet / sutun - d.x / 2, r / adet / satir - d.y / 2);
   },
 
-  // Tahtadaki "yer" noktası sabit kalacak şekilde yakınlaşır
   tekerlek(e) {
-    const g = this.gorus, yer = this.oranBul(e);
+    const g = this.gorus;
     if (!e.ctrlKey && g.z === 1) return; // Sayfa normal kaysın
     e.preventDefault();
     if (this.cizgi) return;
-    if (e.ctrlKey) {
-      const z = Math.min(this.EN_YAKIN, Math.max(1, g.z * Math.exp(-e.deltaY * 0.004)));
-      this.gorusAyarla(z, g.x + yer.x / g.z - yer.x / z, g.y + yer.y / g.z - yer.y / z);
-    } else {
-      const t = this.el.tahta;
-      this.gorusAyarla(g.z, g.x + e.deltaX / t.clientWidth / g.z, g.y + e.deltaY / t.clientHeight / g.z);
-    }
+    if (e.ctrlKey) return this.yakinlas(g.z * Math.exp(-e.deltaY * 0.004), this.oranBul(e));
+    const t = this.el.tahta, d = this.gorunen();
+    this.gorusAyarla(g.z, g.x + (e.deltaX / t.clientWidth) * d.x, g.y + (e.deltaY / t.clientHeight) * d.y);
   },
 
-  // İki parmağın ortası ve arasındaki uzaklık
-  kistirmaOlc() {
-    const [a, b] = [...this.parmaklar.values()], orta = this.oranBul({ clientX: (a.x + b.x) / 2, clientY: (a.y + b.y) / 2 });
-    return { ...orta, uzaklik: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)) };
+  /* ---------- Parmaklar ----------
+     İki parmak yakınlaştırır ve kaydırır. Tek parmak boyar; boyanacak yer yoksa
+     (sıra rakipte, hamle bitti ya da uzak bir yere basıldı) yakındaki haritayı kaydırır. */
+  // Ekrandaki parmakların ortası ve iki parmak varsa aralarındaki uzaklık
+  parmakOlc() {
+    const p = [...this.parmaklar.values()].slice(0, 2), a = p[0], b = p[p.length - 1];
+    return { ...this.oranBul({ clientX: (a.x + b.x) / 2, clientY: (a.y + b.y) / 2 }), uzaklik: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)) };
+  },
+
+  // Kaydırma ya da yakınlaştırma, parmakların şu anki yerinden başlar
+  tutmaBasla() {
+    this.tutma = { bas: this.parmakOlc(), gorus: this.gorus, parmak: Math.min(2, this.parmaklar.size) };
+  },
+
+  // Dokunulan yerde (parmak payıyla bir kare çevresinde) bu sırada değişebilecek bir kare var mı?
+  boyanirMi({ c, r }) {
+    const o = this.o, { sutun, satir } = this.BOYLAR[o.boy], ben = o.sira + 1;
+    if (this.mesgul || !this.izinli() || !["hamle", "kayip"].includes(o.asama)) return false;
+    if (!this.silgi && o.kalan <= 0) return false;
+    for (let y = Math.max(0, r - 1); y <= Math.min(satir - 1, r + 1); y++)
+      for (let x = Math.max(0, c - 1); x <= Math.min(sutun - 1, c + 1); x++) {
+        const i = y * sutun + x;
+        if (this.silgi ? o.kareler[i] !== Number(o.bas[i]) : o.kareler[i] === ben || (o.asama === "hamle" && this.alinabilirMi(i))) return true;
+      }
+    return false;
   },
 
   parmakBasti(e) {
+    if (e.target.closest("button")) return; // Zar ve kitap
     if (e.pointerType === "touch") {
       if (e.isPrimary) this.parmaklar.clear();
       this.parmaklar.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (this.parmaklar.size === 2) {
-        this.cizgiBirak();
-        this.kistirma = { bas: this.kistirmaOlc(), gorus: this.gorus };
-      }
-      if (this.parmaklar.size > 1) return;
-      this.kistirma = null;
+      if (this.parmaklar.size === 2) this.cizgiBirak();
+      if (this.parmaklar.size > 1) return this.tutmaBasla();
+      this.tutma = null;
+      if (this.gorus.z > 1 && !this.boyanirMi(this.yerBul(e))) return this.tutmaBasla();
     }
-    this.cizgiBasla(e);
+    if (e.target === this.el.tahta) this.cizgiBasla(e);
   },
 
   parmakOynadi(e) {
     const parmak = this.parmaklar.get(e.pointerId);
     if (parmak) Object.assign(parmak, { x: e.clientX, y: e.clientY });
-    if (!this.kistirma) return this.cizgiSurdur(e);
-    const { bas, gorus } = this.kistirma, simdi = this.kistirmaOlc();
-    const z = Math.min(this.EN_YAKIN, Math.max(1, (gorus.z * simdi.uzaklik) / bas.uzaklik));
-    this.gorusAyarla(z, gorus.x + bas.x / gorus.z - simdi.x / z, gorus.y + bas.y / gorus.z - simdi.y / z);
+    if (!this.tutma) return this.cizgiSurdur(e);
+    if (!parmak) return;
+    const { bas, gorus, parmak: adet } = this.tutma, simdi = this.parmakOlc();
+    const z = adet === 2 ? this.zSinirla((gorus.z * simdi.uzaklik) / bas.uzaklik) : gorus.z;
+    const once = this.gorunen(gorus.z), sonra = this.gorunen(z);
+    this.gorusAyarla(z, gorus.x + bas.x * once.x - simdi.x * sonra.x, gorus.y + bas.y * once.y - simdi.y * sonra.y);
   },
 
   parmakKalkti(e) {
     this.parmaklar.delete(e.pointerId);
-    if (this.parmaklar.size < 2) this.kistirma = null;
+    if (this.tutma) {
+      // İki parmaktan biri kalktıysa kalan parmak kaydırmayı sürdürür
+      if (this.parmaklar.size) this.tutmaBasla();
+      else this.tutma = null;
+    }
     this.cizgiBitir(e);
   },
 
@@ -1007,6 +1080,12 @@ const Woc = {
   cizgiBirak() {
     const cizgi = this.cizgi;
     if (!cizgi) return;
+    if (cizgi.bekle) {
+      // Daha hiçbir şey boyanmadı
+      clearTimeout(cizgi.bekle);
+      this.cizgi = null;
+      return;
+    }
     if (performance.now() - cizgi.zaman > 400) return this.cizgiBitir({ pointerId: cizgi.no });
     Object.assign(this.o, cizgi.once);
     this.cizgi = null;
@@ -1021,11 +1100,20 @@ const Woc = {
       no: e.pointerId, yer: this.yerBul(e), sil: e.button === 2 || !!this.silgi, degisti: false, zaman: performance.now(),
       once: { kareler: [...this.o.kareler], kalan: this.o.kalan, silinen: [...this.o.silinen] },
     };
+    // Dokunuşta ilk kare azıcık bekler: ikinci parmak gelirse oyuncu yakınlaştırıyordur
+    if (e.pointerType === "touch") this.cizgi.bekle = setTimeout(() => this.ilkKare(), this.IKINCI_PARMAK);
+    else this.yolBoya([this.cizgi.yer]);
+  },
+
+  ilkKare() {
+    if (!this.cizgi || !this.cizgi.bekle) return;
+    clearTimeout(this.cizgi.bekle);
+    this.cizgi.bekle = 0;
     this.yolBoya([this.cizgi.yer]);
   },
 
   cizgiSurdur(e) {
-    if (!this.cizgi || e.pointerId !== this.cizgi.no) return;
+    if (!this.cizgi || e.pointerId !== this.cizgi.no || this.cizgi.bekle) return;
     // Hızlı sürükleyince arada atlanan kareleri de gez (hep kenardan komşuya geçerek)
     const hedef = this.yerBul(e), yol = [];
     let { c, r } = this.cizgi.yer;
@@ -1062,6 +1150,12 @@ const Woc = {
 
   cizgiBitir(e) {
     if (!this.cizgi || e.pointerId !== this.cizgi.no) return;
+    if (this.cizgi.bekle && e.type === "pointerup") {
+      // Çok kısa dokunuş ya da hızlı çizgi
+      this.ilkKare();
+      this.cizgiSurdur(e);
+    }
+    clearTimeout(this.cizgi.bekle);
     if (this.cizgi.degisti) this.gecmis.push(this.cizgi.once);
     this.cizgi = null;
     this.kaydet();
@@ -1073,10 +1167,23 @@ const Woc = {
     const genislik = this.el.kutu.clientWidth - 16; // Haritanın çerçevesine yer kalsın
     if (genislik <= 0 || !this.o) return; // Oyun ekranı kapalı
     const { sutun, satir } = this.BOYLAR[this.o.boy];
-    // Tahta, düğmelerle birlikte ekrana sığsın
-    const ustAlt = 396; // Haritanın üstünde ve altında kalan her şeyin boyu
-    const kare = Math.max(7, Math.min(genislik / sutun, (window.innerHeight - ustAlt) / satir, 26));
-    const en = Math.floor(kare * sutun), boy = Math.floor(kare * satir);
+    let en, boy;
+    if (this.doldur) {
+      // Telefondaki oyun ekranı: tahta boş yerin hepsini kaplar, harita içine sığar
+      en = genislik;
+      boy = Math.max(60, this.el.kutu.clientHeight - 16);
+      const kare = Math.min(en / sutun, boy / satir);
+      this.pay = { x: en / (kare * sutun), y: boy / (kare * satir) };
+    } else {
+      // Tahta, düğmelerle birlikte ekrana sığsın
+      const ustAlt = 414; // Haritanın üstünde ve altında kalan her şeyin boyu
+      const kare = Math.max(7, Math.min(genislik / sutun, (window.innerHeight - ustAlt) / satir, 26));
+      en = Math.floor(kare * sutun);
+      boy = Math.floor(kare * satir);
+      this.pay = { x: 1, y: 1 };
+    }
+    const { z, x, y } = this.gorus;
+    this.gorus = this.gorusSinirla(z, x, y);
     const oran = window.devicePixelRatio || 1;
     const t = this.el.tahta;
     t.style.width = en + "px";
@@ -1089,8 +1196,10 @@ const Woc = {
     sahne.height = boy + "px";
     sahne.setProperty("--sayfa-en", sayfaEn + "px");
     sahne.setProperty("--kitap-yeri", Math.round(en / 2 + (this.yanBos ? 14 : -kucuk - 6)) + "px");
-    t.width = Math.round(en * oran);
-    t.height = Math.round(boy * oran);
+    // Aynı boydaysa dokunma: tuvali her karede yeniden kurmak telefonu yavaşlatır
+    const w = Math.round(en * oran), h = Math.round(boy * oran);
+    if (t.width !== w) t.width = w;
+    if (t.height !== h) t.height = h;
     this.tahtaCiz();
     this.ozetCiz(genislik);
   },
@@ -1100,10 +1209,21 @@ const Woc = {
     // Sıra değişince silgi kapanır ve haritanın tamamı görünür (rakibin hamlesi gözden kaçmasın)
     const hamleNo = `${o.no} ${o.hamleSayisi}`;
     if (this.hamleNo !== hamleNo) {
+      // Her oyuncunun en son baktığı yer, kendi hamlesinde geri gelsin diye saklanır
+      if (this.gorusOyunu !== o.no) this.sonGorus = [];
+      else this.sonGorus[this.gorusSira] = this.gorus;
+      this.gorusOyunu = o.no;
+      this.gorusSira = o.sira;
+      this.gorusDonsun = true;
       this.hamleNo = hamleNo;
       this.silgi = false;
-      this.gorus = { z: 1, x: 0, y: 0 };
-      this.kistirma = null;
+      this.gorus = this.gorusSinirla(1, 0, 0);
+      this.tutma = null;
+    }
+    // Boyama başlayınca geçen hamledeki yakınlığa dön (oyuncu bu arada kendisi yakınlaştırmadıysa)
+    if (this.gorusDonsun && ["hamle", "kayip"].includes(o.asama) && !this.kitapAcik && this.izinli()) {
+      this.gorusDonsun = false;
+      if (this.gorus.z === 1 && this.sonGorus[o.sira]) this.gorus = this.sonGorus[o.sira];
     }
     this.yakinCiz();
     this.el.oyun.style.setProperty("--woc-renk", oyuncu.renk);
@@ -1221,6 +1341,7 @@ const Woc = {
   ulkeSecimiAc() {
     const kutu = this.el.kisiler.closest("details");
     kutu.open = true;
+    this.menuAc();
     const azalt = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     this.kisi[this.o.sira].satir.scrollIntoView({ behavior: azalt ? "auto" : "smooth", block: "center" });
   },
@@ -1293,6 +1414,7 @@ const Woc = {
   ozetCiz(genislik) {
     const o = this.o, kutu = this.el.ozet, acik = o.asama === "bitti" && o.sayim.length >= 4;
     kutu.classList.toggle("gizli", !acik);
+    this.ozetDegisti(acik);
     const [bir, iki] = this.OYUNCULAR;
     // Aynı özet zaten çiziliyse dokunma (açık tablo kapanmasın)
     const anahtar = acik ? [o.no, o.sayim.length, genislik, bir.ad, bir.renk, iki.ad, iki.renk].join("|") : "";
@@ -1579,20 +1701,23 @@ const Woc = {
   tahtaCiz() {
     const { sutun, satir } = this.BOYLAR[this.o.boy];
     const x = this.cizim, W = this.el.tahta.width, H = this.el.tahta.height;
-    const g = this.gorus;
-    const X = (c) => Math.round((c / sutun - g.x) * W * g.z), Y = (r) => Math.round((r / satir - g.y) * H * g.z);
-    const k = (W * g.z) / sutun;
+    const g = this.gorus, d = this.gorunen();
+    const X = (c) => Math.round(((c / sutun - g.x) / d.x) * W), Y = (r) => Math.round(((r / satir - g.y) / d.y) * H);
+    const k = W / d.x / sutun;
     const kareler = this.o.kareler;
 
-    x.fillStyle = "#d9cdb0";
+    // Harita tahtadan küçükse kenarda masa görünür
+    x.fillStyle = "#1b2122";
     x.fillRect(0, 0, W, H);
+    x.fillStyle = "#d9cdb0";
+    x.fillRect(X(0), Y(0), X(sutun) - X(0), Y(satir) - Y(0));
 
     // Kareler sadece boş yerde görünür, ülkeler üstlerini düz renkle kapatır
     x.strokeStyle = "rgba(92, 72, 36, 0.28)";
     x.lineWidth = 1;
     x.beginPath();
-    for (let c = 0; c <= sutun; c++) { x.moveTo(X(c) + 0.5, 0); x.lineTo(X(c) + 0.5, H); }
-    for (let r = 0; r <= satir; r++) { x.moveTo(0, Y(r) + 0.5); x.lineTo(W, Y(r) + 0.5); }
+    for (let c = 0; c <= sutun; c++) { x.moveTo(X(c) + 0.5, Y(0)); x.lineTo(X(c) + 0.5, Y(satir)); }
+    for (let r = 0; r <= satir; r++) { x.moveTo(X(0), Y(r) + 0.5); x.lineTo(X(sutun), Y(r) + 0.5); }
     x.stroke();
 
     // Alınabilecek kareler hafifçe renklenir

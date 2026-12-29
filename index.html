@@ -245,12 +245,15 @@
               <small id="woc-hesap"></small>
               <div class="woc-hak" aria-hidden="true"><div id="woc-hak"></div></div>
             </div>
-            <button id="woc-yakin" class="buton kucuk woc-yakin" title="Yakınlaştır">
-              <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M12.8 12.8 17.5 17.5"/></svg>
-            </button>
           </div>
           <!-- Son hamlede ne oldu (haberYaz) -->
-          <div id="woc-haber" class="woc-haber" aria-live="polite"></div>
+          <div class="woc-serit">
+            <div id="woc-haber" class="woc-haber" aria-live="polite"></div>
+            <!-- Haritayı yakınlaştırma düğmeleri -->
+            <button id="woc-uzaklas" class="buton kucuk woc-yakin" title="Uzaklaş" aria-label="Uzaklaş">−</button>
+            <button id="woc-yakin" class="buton kucuk woc-yakin" title="Yakınlaştır"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M12.8 12.8 17.5 17.5"/></svg></button>
+            <button id="woc-yaklas" class="buton kucuk woc-yakin" title="Yakınlaş" aria-label="Yakınlaş">+</button>
+          </div>
 
           <!-- Tahta woc/js/oyun.js tarafından çizilir -->
           <div id="woc-tahta-kutu" class="woc-tahta-kutu">
@@ -320,7 +323,7 @@
               <li>Kareleri dokunarak (bilgisayarda sol tıkla) ya da sürükleyerek boya. Sağ tık, bu tur koyduğun kareyi siler. Telefonda “Silgi”yi açıp kareye dokun ya da “Geri al” ile son çizgini geri al.</li>
               <li>Sıran gelince rakibinin son hamlesi sarı çerçeveyle görünür, sayfanı açınca kaybolur.</li>
               <li><b>Teslim ol:</b> Sıran gelince oyunu bırakabilirsin. Rakibin kazanır ve galibiyet onun skoruna yazılır.</li>
-              <li>Haritayı iki parmakla yakınlaştırıp kaydır ya da büyüteç düğmesine bas. Bilgisayarda Ctrl ile tekerleği çevir, yakındayken tekerlek haritayı kaydırır.</li>
+              <li>Haritayı iki parmakla ya da − ve + ile yakınlaştır, büyüteç ülkene yaklaşır. Yakındayken boş bir yerden tek parmakla sürükleyip kaydır. Bilgisayarda Ctrl ile tekerleği çevir, yakındayken tekerlek haritayı kaydırır.</li>
             </ul>
             <ul class="woc-kural gizli" data-mod="sans">
               <li>Zar atmadan önce “Ülkeni seç” ile ülkeni seç. Ülkeler sadece ad, bayrak ve renk olarak farklıdır, güçleri eşittir.</li>
@@ -339,7 +342,7 @@
               <li>Bilgisayarda sağ tık, bu tur koyduğun kareyi siler ve hamleni geri verir. Silinen karelerin soluk izi turu bitirene kadar görünür. Telefonda “Silgi”yi açıp kareye dokun ya da “Geri al” ile son çizgini geri al.</li>
               <li>Sıran gelince rakibinin son hamlesi sarı çerçeveyle görünür, sayfanı açınca kaybolur.</li>
               <li><b>Teslim ol:</b> Sıran gelince oyunu bırakabilirsin. Rakibin kazanır ve galibiyet onun skoruna yazılır.</li>
-              <li>Haritayı iki parmakla yakınlaştırıp kaydır ya da büyüteç düğmesine bas. Bilgisayarda Ctrl ile tekerleği çevir, yakındayken tekerlek haritayı kaydırır.</li>
+              <li>Haritayı iki parmakla ya da − ve + ile yakınlaştır, büyüteç ülkene yaklaşır. Yakındayken boş bir yerden tek parmakla sürükleyip kaydır. Bilgisayarda Ctrl ile tekerleği çevir, yakındayken tekerlek haritayı kaydırır.</li>
             </ul>
           </details>
         </div>

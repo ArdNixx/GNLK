@@ -35,11 +35,105 @@ const Online = {
   goster(ekran) {
     ["giris", "bekleme", "oyun"].forEach((e) => this.al(e).classList.toggle("gizli", e !== ekran));
     this.al("cik").classList.toggle("gizli", ekran === "giris");
+    this.ekran = ekran;
+    this.uygulamaCiz();
+  },
+
+  /* ---------- Telefonda uygulama gibi oyun ekranı ----------
+     Oyun açıkken sayfa kaymaz ve büyümez: harita ekranı doldurur, geri kalan her şey "Menü"dedir.
+     Görünümü css/style.css içindeki html.uygulama kurallarıdır. */
+  uygulamaKur() {
+    this.telefon = window.matchMedia("(pointer: coarse), (max-width: 600px)");
+    this.telefon.addEventListener("change", () => this.uygulamaCiz());
+    this.al("menu-ac").addEventListener("click", () => this.menuAc());
+    this.al("menu-kapat").addEventListener("click", () => this.menuKapat());
+    // Yeni oyun başlatan ve teslim olan, haritaya döner
+    this.al("menu").addEventListener("click", (e) => {
+      if (e.target.closest("#woc-teslim, #woc-yeni, .woc-mod, .woc-boy")) this.menuKapat();
+    });
+    window.addEventListener("popstate", () => document.documentElement.classList.remove("menu-acik")); // Telefonun geri tuşu
+    Woc.menuAc = () => this.menuAc();
+    Woc.ozetDegisti = (ozetVar) => (this.al("menu-ac").textContent = ozetVar ? "Özet" : "Menü");
+
+    if (this.iphoneMu()) this.iphoneKur();
+    else this.androidKur();
+
+    // Tam ekran: tarayıcı destekliyorsa (Android'de var, iPhone'da yok)
+    const tam = this.al("tam-ekran");
+    tam.classList.toggle("gizli", !document.fullscreenEnabled);
+    tam.addEventListener("click", () => {
+      const is = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen({ navigationUI: "hide" });
+      is.catch(() => {});
+    });
+  },
+
+  // iPhone ve iPad (iPad kendini Mac diye tanıtır ama dokunmatiktir)
+  iphoneMu() {
+    return /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  },
+
+  /* Sadece iPhone: Safari'nin kendi büyütmesini kapatır.
+     Yükleme düğmesi yok: iPhone'da ana ekrandaki uygulamanın kayıtları Safari'den ayrıdır,
+     oyuncu odasını orada bulamaz. */
+  iphoneKur() {
+    document.documentElement.classList.add("iphone");
+    ["gesturestart", "gesturechange"].forEach((ad) => document.addEventListener(ad, (e) => e.preventDefault(), { passive: false }));
+  },
+
+  // Sadece Android (ve bilgisayar): uygulama olarak yükleme
+  androidKur() {
+    const tanim = document.createElement("link");
+    tanim.rel = "manifest";
+    tanim.href = "manifest.json";
+    document.head.append(tanim);
+    // Tarayıcı izin verirse giriş ekranında düğmesi çıkar
+    let istek = null;
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      istek = e;
+      this.al("kur").classList.remove("gizli");
+    });
+    this.al("kur").addEventListener("click", () => {
+      if (istek) istek.prompt();
+      istek = null;
+      this.al("kur").classList.add("gizli");
+    });
+  },
+
+  uygulamaCiz() {
+    const oyunda = this.telefon.matches && this.ekran === "oyun", kok = document.documentElement;
+    kok.classList.toggle("uygulama", oyunda);
+    kok.classList.toggle("odada", this.rol !== null);
+    if (!oyunda) this.menuKapat();
+    // Çıkış ve silme düğmeleri telefonda menünün içindedir
+    if (oyunda) this.al("menu").append(this.al("cik"), this.al("oda-sil"));
+    else {
+      this.al("tam-ekran").before(this.al("cik"));
+      document.querySelector("main").append(this.al("oda-sil"));
+    }
+    Woc.doldur = oyunda;
+    Woc.boyutla();
+  },
+
+  menuAc() {
+    const kok = document.documentElement;
+    if (!kok.classList.contains("uygulama") || kok.classList.contains("menu-acik")) return;
+    kok.classList.add("menu-acik");
+    this.al("menu").scrollTop = 0;
+    history.pushState({ menu: true }, ""); // Telefonun geri tuşu oyundan çıkmasın, menüyü kapatsın
+  },
+
+  menuKapat() {
+    const kok = document.documentElement;
+    if (!kok.classList.contains("menu-acik")) return;
+    kok.classList.remove("menu-acik");
+    if (history.state && history.state.menu) history.back();
   },
 
   async baslat() {
     Ses.baslat();
     Woc.baslat();
+    this.uygulamaKur();
     this.al("cik").addEventListener("click", () => location.assign(location.pathname));
     window.addEventListener("hashchange", () => location.reload()); // Açık sayfada başka oda linki
 
@@ -447,7 +541,7 @@ const Online = {
       ? "Bağlanıyor…"
       : burada
         ? "Arkadaşın burada"
-        : "Arkadaşın şu an yok, dönünce devam eder";
+        : "Arkadaşın şu an yok";
   },
 };
 

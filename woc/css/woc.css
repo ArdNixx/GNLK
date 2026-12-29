@@ -24,7 +24,7 @@
   background: var(--arka);
 }
 /* GNLK: sayfanın kenar boşluğunu da kaplar */
-div.woc-tema { margin: -16px -16px 0; padding: 12px 16px 16px; }
+div.woc-tema { margin: -16px -16px 0; padding: 12px 16px 16px; touch-action: pan-y; } /* pan-y: sayfa kayar ama büyümez */
 @media (min-width: 720px) { div.woc-tema { margin: 0; border-radius: 6px; } }
 
 .woc-tema h1, .woc-tema h2, .woc-tema summary, .woc-tema .buton, .woc-tema .filtre { font-family: var(--dar); letter-spacing: 0.03em; }
@@ -131,11 +131,14 @@ div.woc-tema { margin: -16px -16px 0; padding: 12px 16px 16px; }
   border-color: #1c0504;
   box-shadow: inset 0 0 0 2px #4a1510, inset 0 0 0 3px #b98a35, 0 2px 5px rgba(0, 0, 0, 0.55);
 }
+/* Haber satırı ve yakınlaştırma düğmeleri */
+.woc-serit { display: flex; gap: 4px; align-items: stretch; margin-bottom: 14px; }
 .woc-haber {
-  height: 22px;
-  margin-bottom: 14px;
+  flex: 1;
+  min-width: 0;
+  height: 40px;
   padding: 0 10px;
-  font: 500 0.8rem/22px var(--dar);
+  font: 500 0.8rem/39px var(--dar);
   letter-spacing: 0.02em;
   text-align: center;
   color: #e2c98f;
@@ -148,7 +151,8 @@ div.woc-tema { margin: -16px -16px 0; padding: 12px 16px 16px; }
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.woc-yakin { padding: 8px !important; line-height: 0; }
+.woc-serit .woc-yakin { width: 44px; height: 40px; padding: 0; font-size: 1.4rem; line-height: 1; touch-action: manipulation; }
+.woc-yakin:disabled { opacity: 0.45; cursor: default; }
 
 .woc-tahta {
   display: block;
