@@ -137,7 +137,8 @@ Kareli defterde oynanan ülke savaşı. Şimdilik aynı cihazda 2 kişilik; 4 ve
 - Üst panelde bayraklar, kare sayıları, ülke adları, tur ve toprak payı görünür. Sırası gelenin çerçevesi altın rengidir.
 - Emir panelinde sadece oynanan rakam yazar (Şanslı modda sayfanın son rakamı). Altındaki altın çubuk kalan hamleyi gösterir.
 - Taktik modunda telefonda kitap sadece sayfa seçilince çıkar, haritayı kapatmaz.
-- Sesler tek bir diziden ve aynı çalgılardan (boru, davul, trampet, kâğıt) üretilir.
+- Sesler tek bir diziden ve aynı çalgılardan (boru, davul, trampet, tok vuruş) üretilir.
+  Kare alma, silme, kitap ve zar aynı tahta masanın üstündeymiş gibi duyulur.
 - Haritanın üstündeki satır son hamleyi yazar: “Türkiye, Almanya'dan 12 kare aldı”.
 - Yeni ülke eklemek için `woc/js/ulkeler.js` içindeki listeye bir satır yazmak yeter.
 
@@ -166,7 +167,7 @@ GNLK'den ayrı, linkle oynanan sürüm. Yerelde: http://localhost:8765/woc/index
 ## Değişiklik yaparken
 
 - Bir dosyayı değiştirince tarayıcıda sayfayı yenile (F5). Görünmezse **Ctrl+F5**.
-- Uygulama dosyalarını her değiştirdiğinde `sw.js` içindeki `ONBELLEK` sayısını (şu an `gunlugum-v30`) ve
+- Uygulama dosyalarını her değiştirdiğinde `sw.js` içindeki `ONBELLEK` sayısını (şu an `gunlugum-v31`) ve
   `js/app.js` içindeki `SURUM` değerini artır, yoksa telefonda eski sürüm kalabilir.
 - Yeni bir `js` dosyası eklersen `sw.js` içindeki `DOSYALAR` listesine de yaz, yoksa internetsiz çalışmayabilir.
 - Gerçek verilerine dokunmadan denemek için sunucuyu başka portta aç:
@@ -194,6 +195,7 @@ GNLK'den ayrı, linkle oynanan sürüm. Yerelde: http://localhost:8765/woc/index
 
 | Sürüm | Tarih | Değişiklik |
 |---|---|---|
+| 0.23.0 | 29 Aralık 2026 | War of Countries: kare alma, silme, saldırı, zar, kitap, sıra ve iyi sonuç sesleri yenilendi |
 | 0.22.0 | 29 Aralık 2026 | War of Countries: başkent 4 × 4 oldu ve ülkenin tam ortasında |
 | 0.21.0 | 29 Aralık 2026 | War of Countries: şehirler 3 × 3, başkentler 5 × 5 alan oldu, her ülkenin başkent rengi var |
 | 0.20.0 | 29 Aralık 2026 | War of Countries: tam defter haritası 35 × 51 oldu |
