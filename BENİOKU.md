@@ -84,13 +84,13 @@ Kareli defterde oynanan ülke savaşı. Şimdilik aynı cihazda 2 kişilik; 4 ve
 
 **Taktik modu** (şans yok, zar sadece kimin başlayacağını belirler):
 
-- Herkesin elinde 1-9 arası sayfalar var. Sırası gelen birini seçer ve 5 katı kadar kare alır.
+- Herkesin elinde 1-9 arası sayfalar var. Sırası gelen birini seçer, 5 katından 5 fazla kare alır (1 → 10, 9 → 50).
   Kullanılan sayfa gider, dokuzu da bitince hepsi geri gelir.
 - **Kuşatma:** Bir bölgenin çevresi tamamen kapatılırsa tur bitince içindeki boş ve düşman kareleri de alınır.
   Kâğıdın kenarı duvar sayılmaz. Bir turda en fazla 40 kare dolar, kalanı çember kapalı kaldıkça sonraki turlarda.
 - Kimse yok olmazsa küçük haritada 18, tam defterde 27 tur sonunda başlayan 15 karelik bir hamle daha yapar,
   sonra çok karesi olan kazanır (son hamleyi hep ikinci oyuncu yapınca denge bozuluyordu).
-- Sayılar `woc/js/oyun.js` içindedir: `SAYFA_KATI`, `KUSATMA_HIZI`, `SON_HAMLE`, `turSiniri`.
+- Sayılar `woc/js/oyun.js` içindedir: `SAYFA_KATI`, `SAYFA_EKI`, `KUSATMA_HIZI`, `SON_HAMLE`, `turSiniri`.
 
 **Şanslı mod** ve ortak kurallar:
 
@@ -102,11 +102,13 @@ Kareli defterde oynanan ülke savaşı. Şimdilik aynı cihazda 2 kişilik; 4 ve
   Bir turda en fazla karelerin yarısı kaybedilir, yani kimse sadece kötü sayı yüzünden elenmez.
 - Bütün sayfa çiftlerinin 3'te 1'i eksi sonuç verir (`woc/js/oyun.js` içindeki `KAYIP_ORANI`). İlk rakam küçükse eksi ihtimali artar.
 - Sadece kendi karelerine kenardan komşu kareler alınabilir. Boş kare de düşman karesi de 1 hamledir.
-- **Şehirler:** Haritada 3 × 3 karelik 4 şehir var. En az 5 karesini alan sahibi olur, ortadaki kale onun rengine döner. Turun başında elde olan her şehir, o tur 2 kare fazla verir (`SEHIR_GELIRI`).
+- **Şehirler:** Haritada 3 × 3 karelik 4 şehir var. 9 karesinin hepsini alan sahibi olur, ortadaki kale onun rengine döner.
+  Turun başında elde olan her şehir, Taktikte küçük haritada 5, tam defterde 10 kare (`BOYLAR` içindeki `sehirGeliri`),
+  Şanslı modda 2 kare (`SEHIR_GELIRI`) fazla verir. Bir karesi bile eksilirse gelir kesilir.
   Yerleri her oyunda rastgeledir ama simetriktir, iki ülke de aynı uzaklıkta başlar.
   Şanslı modda eksi gelen turda, Taktik modunda da oyunun son hamlesinde şehir geliri yoktur.
-  Sayılar bilgisayara oynatılarak seçildi: 6 şehir ve 3 karede şehirlere geç kalan çoğu oyunda siliniyordu.
-- **Başkent:** Başlangıç ülkesinin tam ortasındaki 4 × 4 alandır. En az 9 karesi sahibinde değilse düşer, o zaman her tur 2 kare eksik alınır
+- **Başkent:** Başlangıç ülkesinin tam ortasındaki 4 × 4 alandır. Taktikte sağlam başkent her tur 2 kare fazla verir (`BASKENT_GELIRI`);
+  rakip bir karesine girerse ya da çevresini kapatırsa bonus kesilir. En az 9 karesi sahibinde değilse düşer, o zaman her tur 2 kare eksik alınır
   (`BASKENT_CEZASI`), geri alınca ceza biter. Kayıp turunda ve oyunun son hamlesinde ceza yoktur.
   Kenarı (`BASKENT_KENARI`) çift sayı olmalı, yoksa 10 karelik ülkenin ortasına tam oturmaz.
   Rengi `woc/js/ulkeler.js` içindeki `baskent` değeridir, ülke renginin açık ya da koyu tonu.
@@ -167,7 +169,7 @@ GNLK'den ayrı, linkle oynanan sürüm. Yerelde: http://localhost:8765/woc/index
 ## Değişiklik yaparken
 
 - Bir dosyayı değiştirince tarayıcıda sayfayı yenile (F5). Görünmezse **Ctrl+F5**.
-- Uygulama dosyalarını her değiştirdiğinde `sw.js` içindeki `ONBELLEK` sayısını (şu an `gunlugum-v31`) ve
+- Uygulama dosyalarını her değiştirdiğinde `sw.js` içindeki `ONBELLEK` sayısını (şu an `gunlugum-v32`) ve
   `js/app.js` içindeki `SURUM` değerini artır, yoksa telefonda eski sürüm kalabilir.
 - Yeni bir `js` dosyası eklersen `sw.js` içindeki `DOSYALAR` listesine de yaz, yoksa internetsiz çalışmayabilir.
 - Gerçek verilerine dokunmadan denemek için sunucuyu başka portta aç:
@@ -195,6 +197,7 @@ GNLK'den ayrı, linkle oynanan sürüm. Yerelde: http://localhost:8765/woc/index
 
 | Sürüm | Tarih | Değişiklik |
 |---|---|---|
+| 0.24.0 | 29 Aralık 2026 | War of Countries: Taktikte her sayfa 5 kare fazla, şehir küçük haritada +5, tam defterde +10, sağlam başkent +2; şehir için 9 karenin hepsi gerekiyor |
 | 0.23.0 | 29 Aralık 2026 | War of Countries: kare alma, silme, saldırı, zar, kitap, sıra ve iyi sonuç sesleri yenilendi |
 | 0.22.0 | 29 Aralık 2026 | War of Countries: başkent 4 × 4 oldu ve ülkenin tam ortasında |
 | 0.21.0 | 29 Aralık 2026 | War of Countries: şehirler 3 × 3, başkentler 5 × 5 alan oldu, her ülkenin başkent rengi var |
